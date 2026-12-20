@@ -1,0 +1,6 @@
+name = "torus_vr"
+version = "0.1.0"
+defaultTargets = ["TorusVR"]
+
+[[lean_lib]]
+name = "TorusVR"
