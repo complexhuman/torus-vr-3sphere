@@ -1,8 +1,12 @@
 # Complete Characterization of the Torus-Grid Vietoris–Rips 3-Sphere Conjecture at Scale $\lfloor n/2 \rfloor + 1$
 
-This repository accompanies the paper:
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25454842.svg)](https://doi.org/10.5281/zenodo.25454842)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![Lean 4](https://img.shields.io/badge/Lean-4.37.1-informational)](lean_proof/lean-toolchain)
 
-> **Complete Characterization of the Torus-Grid Vietoris–Rips $3$-Sphere Conjecture at Scale $\lfloor n/2 \rfloor + 1$**
+This repository accompanies the Zenodo preprint ([DOI: 10.5281/zenodo.25454842](https://doi.org/10.5281/zenodo.25454842)):
+
+> **Ziqi Luan** (Guangxi University), *Complete Characterization of the Torus-Grid Vietoris–Rips $3$-Sphere Conjecture at Scale $\lfloor n/2 \rfloor + 1$*
 
 It contains the publication-ready English LaTeX manuscript (with TikZ figures and compiled PDF), the Chinese working manuscript, a **zero-dependency Lean 4 formalization** (`lean_proof/`), and an independent **Python cross-verification suite** (`verify_torus_vr.py`).
 
