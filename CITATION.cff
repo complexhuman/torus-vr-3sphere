@@ -8,6 +8,9 @@ authors:
     affiliation: "Guangxi University"
     email: "2411130160@st.gxu.edu.cn"
 version: "1.0.0"
+doi: "10.5281/zenodo.25454842"
+repository-code: "https://github.com/complexhuman/torus-vr-3sphere"
+url: "https://doi.org/10.5281/zenodo.25454842"
 date-released: "2026-12-20"
 license: MIT
 keywords:
