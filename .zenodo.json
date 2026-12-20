@@ -1,0 +1,24 @@
+{
+  "title": "Complete Characterization of the Torus-Grid Vietoris-Rips 3-Sphere Conjecture at Scale floor(n/2) + 1",
+  "upload_type": "publication",
+  "publication_type": "preprint",
+  "description": "Complete resolution of the Torus-Grid Vietoris-Rips 3-Sphere Conjecture of Adams, Adetowubo, Barriga-Acosta, Feng, and Sterling (Mediterr. J. Math. 22, Art. 173, 2025) along the full scale k = floor(n/2) + 1: VR(T_{n,n}; floor(n/2)+1) is homotopy equivalent to S^3 if and only if n >= 7 and n != 10, while VR(T_{5,5}; 3) ~ V_9 S^4 and VR(T_{10,10}; 6) ~ V_39 S^4. Includes the full English LaTeX/PDF manuscript, a zero-dependency Lean 4.37.1 formalization (5,301 lines, 96 public theorems, standard axioms only), and an independent Python cross-verification suite.",
+  "creators": [
+    {
+      "name": "Luan, Ziqi",
+      "affiliation": "Guangxi University"
+    }
+  ],
+  "keywords": [
+    "Vietoris-Rips complex",
+    "torus grid",
+    "homotopy type",
+    "Heegaard splitting",
+    "strong collapse",
+    "discrete Morse theory",
+    "Lean 4"
+  ],
+  "license": "cc-by-4.0",
+  "access_right": "open",
+  "language": "eng"
+}

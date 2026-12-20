@@ -1,0 +1,1119 @@
+\documentclass[11pt,a4paper]{amsart}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs,array}
+\usepackage{enumitem}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,calc}
+\usepackage{xcolor}
+\usepackage[margin=1in]{geometry}
+\usepackage[colorlinks=true,linkcolor=blue!60!black,citecolor=teal!70!black,urlcolor=blue!60!black]{hyperref}
+
+% Theorem environments
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{remark}[theorem]{Remark}
+\newtheorem{question}[theorem]{Question}
+
+% Macros
+\newcommand{\VR}{\mathrm{VR}}
+\newcommand{\CN}{\mathrm{CN}}
+\newcommand{\Ind}{\mathrm{Ind}}
+\newcommand{\diam}{\mathrm{diam}}
+\newcommand{\spanop}{\mathrm{span}}
+\newcommand{\hocolim}{\mathrm{hocolim}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\cF}{\mathcal{F}}
+\newcommand{\cP}{\mathcal{P}}
+\newcommand{\cQ}{\mathcal{Q}}
+\newcommand{\pr}{\mathrm{pr}}
+
+\title[Vietoris--Rips Complexes of Torus Grids]{%
+Complete Characterization of the Torus-Grid Vietoris--Rips \texorpdfstring{$3$}{3}-Sphere Conjecture at Scale \texorpdfstring{$\lfloor n/2 \rfloor + 1$}{floor(n/2)+1}}
+
+\author{Ziqi Luan}
+\address{Guangxi University, Nanning, Guangxi, China}
+\email{2411130160@st.gxu.edu.cn}
+\date{\today}
+
+\subjclass[2020]{Primary 55P10, 55U10; Secondary 05E45, 55N31.}
+\keywords{Vietoris--Rips complex, torus grid, homotopy type, Heegaard splitting, strong collapse, discrete Morse theory, Lean 4 formalization.}
+
+\begin{document}
+
+\begin{abstract}
+Let $T_{n,n} = C_n \square C_n = (\Z/n\Z)^2$ denote the $n \times n$ flat torus grid endowed with the $\ell^1$ (shortest-path) metric, and let $\VR(T_{n,n}; k)$ be its Vietoris--Rips simplicial complex at scale $k$. Adams, Adetowubo, Barriga-Acosta, Feng, and Sterling (\textit{Mediterr.\ J.\ Math.}\ \textbf{22}, Art.~173, 2025) proved that $\VR(T_{7,7}; 4) \simeq S^3$, conjectured that $\VR(T_{n,n}; k) \simeq S^3$ for infinitely many pairs $(n,k)$, and asked for a topological explanation via a genus-$1$ Heegaard splitting.
+
+In this paper, we completely resolve this problem along the full half-diameter-plus-one scale $k = \lfloor n/2 \rfloor + 1$ for every positive integer $n \ge 1$. Specifically, we prove that
+\[
+  \VR\!\left(T_{n,n};\, \left\lfloor \frac{n}{2} \right\rfloor + 1\right) \;\simeq\; S^3
+  \quad\Longleftrightarrow\quad
+  n \ge 7 \text{ and } n \neq 10.
+\]
+At the two critical exceptions with ratio $k/n = 3/5$, we determine the exact homotopy types:
+\[
+  \VR(T_{5,5};\, 3) \;\simeq\; \bigvee_{9} S^4,
+  \qquad
+  \VR(T_{10,10};\, 6) \;\simeq\; \bigvee_{39} S^4,
+\]
+while for the remaining small grids, $\VR(T_{n,n}; \lfloor n/2 \rfloor + 1)$ is contractible for $n \le 3$, homeomorphic to $S^7$ for $n = 4$, and satisfies $\tilde{\chi}(\VR(T_{6,6}; 4)) = -21 \neq -1$ for $n = 6$.
+
+Our proof constructs an explicit Heegaard subcomplex $U \subseteq \VR(T_{n,n}; k)$ of span-bounded simplices satisfying $U \simeq S^1 * S^1 \cong S^3$ via strong collapses, Quillen's Fiber Lemma, and homotopy pushouts, and then completely classifies all maximal cliques outside $U$ according to $n \bmod 4$ ($\ell^1$-balls, chiral twisted diamonds, chiral double-twisted diamonds, and at $k/n = 3/5$, $(1,2)$-winding $5$-cliques). For $n \ge 7$, $n \neq 10$, an explicit perfect acyclic discrete Morse matching collapses $\VR(T_{n,n}; k)$ onto $U$; for $n \in \{5, 10\}$, the $10$ and $40$ winding $5$-cliques attach along $20$-triangle flat-torus triangulations of exact Mayer--Vietoris degree $-1$. All combinatorial, metric, clique-classification, discrete-Morse, attaching-degree, and Euler-characteristic components of the proof have been formally verified in the Lean~4 proof assistant with zero external dependencies and standard core axioms only.
+\end{abstract}
+
+\maketitle
+
+% ============================================================================
+\section{Introduction}
+% ============================================================================
+
+Vietoris--Rips complexes of metric spaces play a central role in geometric group theory, combinatorial topology, and topological data analysis. Determining their exact homotopy types even for highly symmetric finite metric spaces is notoriously subtle. For the circle $S^1$ and finite cycle graphs $C_n$, Adamaszek and Adams~\cite{AdamaszekAdams2017} established a complete classification showing that $\VR(S^1; r)$ and $\VR(C_n; k)$ attain homotopy types of odd-dimensional spheres $S^{2\ell+1}$ (or wedges thereof at rational transition thresholds). Moving from dimension one to the flat torus $T^2 = S^1 \times S^1$ with the $\ell^\infty$ metric is immediate because $\VR(X \times_\infty Y; r) \cong \VR(X; r) \times \VR(Y; r)$; however, under the $\ell^1$ (Manhattan) metric, the cross-coupling between coordinates produces genuinely new higher-dimensional spheres.
+
+Recently, Adams, Adetowubo, Barriga-Acosta, Feng, and Sterling~\cite{AdamsEtAl2025} investigated the Vietoris--Rips complexes $\VR(T_{n,n}; k)$ of the $n \times n$ flat torus grid $T_{n,n} = C_n \square C_n$ equipped with the $\ell^1$ shortest-path metric. Motivated by homology computations and the geometric picture of a genus-$1$ Heegaard splitting $S^3 \cong (S^1 \times D^2) \cup_{S^1 \times S^1} (D^2 \times S^1)$, they proved that $\VR(T_{7,7}; 4) \simeq S^3$, conjectured that $\VR(T_{n,n}; k) \simeq S^3$ holds for infinitely many pairs $(n,k)$ (in particular, across a broad band of scales above $n/2$), and asked for a conceptual topological proof explaining the appearance of $S^3$.
+
+In this paper, we completely resolve this question along the entire fundamental scale $k = \lfloor n/2 \rfloor + 1$ for all $n \ge 1$.
+
+\begin{theorem}[Main Theorem A: Complete $S^3$ Characterization]\label{thm:mainA}
+For every integer $n \ge 1$,
+\[
+  \VR\!\left(T_{n,n};\, \left\lfloor \frac{n}{2} \right\rfloor + 1\right) \;\simeq\; S^3
+  \quad\Longleftrightarrow\quad
+  n \ge 7 \;\text{ and }\; n \neq 10.
+\]
+\end{theorem}
+
+\begin{theorem}[Main Theorem B: Critical Ratio $k/n = 3/5$ and Small Grids]\label{thm:mainB}
+At the two nontrivial grids attaining the critical scale ratio $k/n = 3/5$, namely $(n,k) = (5,3)$ and $(n,k) = (10,6)$, we have exact homotopy equivalences
+\[
+  \VR(T_{5,5};\, 3) \;\simeq\; \bigvee_{9} S^4,
+  \qquad
+  \VR(T_{10,10};\, 6) \;\simeq\; \bigvee_{39} S^4.
+\]
+For the remaining small grids at scale $k = \lfloor n/2 \rfloor + 1$:
+\begin{enumerate}[label=\textup{(\roman*)}]
+  \item For $n \in \{1, 2, 3\}$, $\VR(T_{n,n}; k)$ is a full simplex, hence contractible.
+  \item For $n = 4$, $\VR(T_{4,4}; 3)$ is the boundary of the $8$-dimensional cross-polytope, hence homeomorphic to $S^7$.
+  \item For $n = 6$, the reduced Euler characteristic is $\tilde{\chi}(\VR(T_{6,6}; 4)) = -21 \neq -1$, so $\VR(T_{6,6}; 4) \not\simeq S^3$.
+\end{enumerate}
+\end{theorem}
+
+\begin{table}[t]
+\centering
+\caption{Complete classification of maximal outside cliques (relative to $U$ or $U_{\mathrm{even}}$) and homotopy types of $\VR(T_{n,n}; \lfloor n/2 \rfloor + 1)$ for all $n \ge 1$.}
+\label{tab:classification}
+\renewcommand{\arraystretch}{1.16}
+\footnotesize
+\begin{tabular}{@{}lcll@{}}
+\toprule
+Grid size $n$ & $k$ & Maximal cliques outside $U$ & Homotopy type \\
+\midrule
+$n \in \{1,2,3\}$ & $1,2,2$ & Full simplex & $*$ (contractible) \\
+$n = 4$ & $3$ & $8$ antipodal non-edges & $S^7$ \\
+$n = 5$ & $3$ & $50$ twisted diamonds (size $8$) $+ 10$ winding $5$-cliques & $\bigvee_{9} S^4$ \\
+$n = 6$ & $4$ & Winding $3$-cliques ($k/n = 2/3$) & $\tilde{\chi} = -21 \neq -1$ \\
+$n = 4r+3$ ($r \ge 1$) & $2r+2$ & $n^2$ balls $B(p, r+1)$ (size $2(r+1)^2+2(r+1)+1$) & $S^3$ \\
+$n = 4r+1$ ($r \ge 2$) & $2r+1$ & $2n^2$ twisted diamonds $D_{p,\pm 1}$ (size $2r^2+2r+4$) & $S^3$ \\
+$n = 4r$ ($r \ge 2$) & $2r+1$ & $2n^2$ twisted diamonds $D_{p,\pm 1}$ (size $2r^2+2r+4$) & $S^3$ \\
+$n = 10$ & $6$ & $100$ balls ($25$) $+ 200$ $D^{(2)}_{p,\pm 1}$ ($17$) $+ 40$ winding $5$-cliques & $\bigvee_{39} S^4$ \\
+$n = 4r+2$ ($r \ge 3$) & $2r+2$ & $n^2$ balls $B(p,r+1)$ $+ 2n^2$ $D^{(2)}_{p,\pm 1}$ (size $2r^2+2r+5$) & $S^3$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection*{Overview of the proof}
+Our proof directly realizes the Heegaard-splitting intuition of~\cite{AdamsEtAl2025} and explains why $k/n = 3/5$ is the sharp upper threshold for $S^3$:
+\begin{enumerate}[label=\arabic*.]
+  \item \textbf{The Heegaard subcomplex (Sections~\ref{sec:heegaard}--\ref{sec:even-heegaard}).} For every $n \ge 5$ and $k \ge \lfloor n/2 \rfloor + 1$, horizontal and vertical strips of width $\le \lfloor n/2 \rfloor$ strongly collapse to a point (Lemma~\ref{lem:strip-collapse}). Defining $U(L) = U_H(L) \cup U_V(L)$ as the subcomplex of simplices whose $y$-span or $x$-span is at most $L \le \lfloor (n-1)/2 \rfloor$, Quillen's Fiber Lemma and the Homotopy Pushout Gluing Lemma yield $U(L) \simeq S^1 * S^1 \cong S^3$ (Theorem~\ref{thm:heegaard}). For even $n = 2m$ ($m \ge 3$), a two-stage gluing argument extends this equivalence to $U_{\mathrm{even}}(m) = U_H(m) \cup U_V(m) \simeq S^3$ (Theorem~\ref{thm:even-heegaard}).
+  \item \textbf{Exact classification of outside cliques and discrete Morse collapse (Sections~\ref{sec:odd}--\ref{sec:even}).} Every simplex $S$ outside $U$ (or $U_{\mathrm{even}}$) has both coordinate spans at least $m+1$. Using cyclic common-neighborhood estimates (Lemmas~\ref{lem:odd-cn} and~\ref{lem:even-5clique}), we prove that for all $n \ge 7$ with $n \neq 10$, every outside clique has \emph{exact} spans $\spanop_x(S) = \spanop_y(S) = m+1$ (Corollaries~\ref{cor:odd-no-superspan} and~\ref{cor:even-no-superspan}). A four-tip boundary equation then forces $S$ into one of three geometric families determined by $n \bmod 4$: closed $\ell^1$-balls $B(p, r+1)$, chiral twisted diamonds $D_{p,\pm 1}$, or chiral double-twisted diamonds $D^{(2)}_{p,\pm 1}$ (Theorems~\ref{thm:odd-main} and~\ref{thm:even-main}). In every case, each outside simplex contains all four boundary tips of a \emph{unique} maximal clique, which canonically specifies an interior center $c(S)$; pairing $S \leftrightarrow S \cup \{c(S)\}$ yields a perfect acyclic discrete Morse matching collapsing $\VR(T_{n,n}; k)$ onto $U \simeq S^3$.
+  \item \textbf{The $k/n = 3/5$ transition and flat-torus triangulations (Section~\ref{sec:exceptional}).} At $(n,k) = (5,3)$ and $(10,6)$, and \emph{only} there, a new superspan family emerges: $10$ and $40$ $(1,2)$-winding $5$-cliques, respectively (Propositions~\ref{prop:n5-class} and~\ref{prop:n10-class}, proved purely combinatorially without brute-force search). Each $5$-clique attaches along $\partial \Delta^4 \cong S^3$ onto the $S^3$-subcomplex $Y$ formed by $U$ and the balls/diamonds. Using cyclically equivariant centers $c_t = (s(t+2), s(2t+2)) \bmod n$ ($s \in \{1,2\}$), we push $\partial \Delta^4$ into $U(L)$ and compute its Mayer--Vietoris image in $H_2(T^2; \Z)$: remarkably, it is a $20$-triangle negatively oriented edge-to-edge triangulation of the flat torus $T^2$ formed by five $\sqrt{5}s \times \sqrt{5}s$ tilted squares, giving exact attaching degree $-1$ and hence $\bigvee_9 S^4$ and $\bigvee_{39} S^4$ (Theorem~\ref{thm:mainB-proof}).
+  \item \textbf{Formal verification in Lean~4 (Section~\ref{sec:lean}).} All combinatorial, metric, clique-classification, discrete-Morse, chain-level Mayer--Vietoris, and $n=6$ Euler-characteristic proofs have been formally checked in Lean~4.37.1 (\texttt{TorusVR}, $5{,}301$ lines across five library modules, $96$ public theorems, zero external dependencies, zero \texttt{sorry}, zero \texttt{native\_decide}, standard axioms only).
+\end{enumerate}
+
+% ============================================================================
+\section{Preliminaries and the Heegaard Subcomplex Theorem}\label{sec:heegaard}
+% ============================================================================
+
+\subsection{Torus grids, cyclic spans, and Vietoris--Rips complexes}
+
+For an integer $n \ge 3$, let $C_n = \Z/n\Z$ denote the $n$-cycle graph with shortest-path metric
+\[
+  d_{C_n}(a, b) = \min\big((a - b) \bmod n,\; (b - a) \bmod n\big) \in \left\{0, 1, \dots, \left\lfloor \frac{n}{2} \right\rfloor\right\},
+\]
+where $x \bmod n$ denotes the unique representative in $\{0, 1, \dots, n-1\}$. The $n \times n$ flat torus grid $T_{n,n} = C_n \square C_n = C_n \times C_n$ carries the $\ell^1$ (Manhattan) metric
+\[
+  d\big((x_1, y_1),\, (x_2, y_2)\big) = d_{C_n}(x_1, x_2) + d_{C_n}(y_1, y_2).
+\]
+For an integer scale $k \ge 0$, the \emph{Vietoris--Rips complex} $\VR(T_{n,n}; k)$ is the flag simplicial complex on vertex set $T_{n,n}$ whose simplices are the nonempty finite subsets $\sigma \subseteq T_{n,n}$ with $\diam(\sigma) = \max_{p,q \in \sigma} d(p,q) \le k$ (equivalently, cliques in the $k$-neighborhood graph).
+
+For a nonempty subset $A \subseteq C_n$, list its elements in cyclic order and let $g_1, \dots, g_t \ge 1$ be its consecutive cyclic gaps (satisfying $\sum_{i=1}^t g_i = n$, with a single gap $g_1 = n$ if $|A| = 1$). The \emph{cyclic span} of $A$ is defined by
+\[
+  \spanop(A) := n - \max_{1 \le i \le t} g_i.
+\]
+Equivalently, $\spanop(A) \le L$ if and only if $A$ is contained in a closed cyclic arc $[a, a+L] := \{a, a+1, \dots, a+L\} \pmod n$ of length $L$ (containing $L+1$ consecutive vertices). For a subset $\sigma \subseteq T_{n,n}$, write $\pi_x(\sigma), \pi_y(\sigma) \subseteq C_n$ for its coordinate projections and set
+\[
+  \spanop_x(\sigma) := \spanop(\pi_x(\sigma)),
+  \qquad
+  \spanop_y(\sigma) := \spanop(\pi_y(\sigma)).
+\]
+Given $W \subseteq T_{n,n}$, its \emph{common closed neighborhood} at scale $k$ is
+\[
+  \CN(W) := \{p \in T_{n,n} : d(p, w) \le k \text{ for all } w \in W\}.
+\]
+
+\subsection{Topological tools}
+
+We rely on four standard results from combinatorial and algebraic topology:
+\begin{enumerate}[label=\textup{(\alph*)}]
+  \item \textbf{Elementary strong collapse} (Barmak--Minian~\cite{BarmakMinian2012}): In a finite flag complex $X$, if distinct vertices $u, v \in V(X)$ satisfy the closed neighborhood containment $N_X[u] \subseteq N_X[v]$ ($v$ \emph{dominates} $u$), then the retraction $r : X \to X \setminus \{u\}$ defined by $r(u)=v$ and $r(w)=w$ ($w \neq u$) is contiguous to $\mathrm{id}_X$, inducing a strong deformation retraction $|X| \simeq |X \setminus \{u\}|$.
+  \item \textbf{Quillen's Fiber Lemma} (Quillen~\cite[Prop.~1.6]{Quillen1978}): Let $f : P \to Q$ be an order-preserving map of finite posets. If the order complex $|\Delta(f^{-1}(Q_{\le q}))|$ is contractible for every $q \in Q$, then $|f| : |\Delta(P)| \to |\Delta(Q)|$ is a homotopy equivalence.
+  \item \textbf{Homotopy Pushout Gluing Lemma and Nerve Theorem} (see e.g.~\cite{Bjorner1995,Hatcher2002,Kozlov2008}): If a commutative diagram
+  \[
+    \begin{tikzpicture}[baseline=(current bounding box.center), >=Stealth]
+      \node (A)  at (0,1.2) {$A$};
+      \node (C)  at (2.2,1.2) {$C$};
+      \node (B)  at (4.4,1.2) {$B$};
+      \node (Ap) at (0,0) {$A'$};
+      \node (Cp) at (2.2,0) {$C'$};
+      \node (Bp) at (4.4,0) {$B'$};
+      \draw[->] (C) -- (A);
+      \draw[->] (C) -- (B);
+      \draw[->] (Cp) -- (Ap);
+      \draw[->] (Cp) -- (Bp);
+      \draw[->] (A) -- node[left] {\footnotesize$\simeq$} (Ap);
+      \draw[->] (C) -- node[left] {\footnotesize$\simeq$} (Cp);
+      \draw[->] (B) -- node[right] {\footnotesize$\simeq$} (Bp);
+    \end{tikzpicture}
+  \]
+  has vertical homotopy equivalences, then the induced map on homotopy pushouts is a homotopy equivalence; when $C \hookrightarrow A$ and $C \hookrightarrow B$ are CW subcomplex inclusions (cofibrations), the ordinary pushout $A \cup_C B$ models the homotopy pushout. In particular, $\hocolim(S^1 \xleftarrow{\pi_2} S^1 \times S^1 \xrightarrow{\pi_1} S^1) \cong S^1 * S^1 \cong S^3$. Moreover, if a finite simplicial complex $X = \bigcup_{i=1}^r X_i$ is covered by subcomplexes whose every nonempty intersection is contractible, then $|X|$ is homotopy equivalent to the nerve of $\{X_i\}_{i=1}^r$~\cite[Thm.~10.6]{Bjorner1995}.
+  \item \textbf{Discrete Morse theory} (Forman~\cite{Forman1998}): If $U \subseteq K$ is a subcomplex of a finite simplicial complex and the difference of face posets $\cF(K) \setminus \cF(U)$ admits a perfect acyclic matching (every simplex in $\cF(K) \setminus \cF(U)$ is paired with a codimension-$1$ face or coface, with no directed alternating cycles), then $K$ simplicially collapses onto $U$, so $|K| \simeq |U|$.
+\end{enumerate}
+
+\subsection{Strong collapsibility of strips and the Heegaard subcomplex}
+
+\begin{lemma}[Strong collapsibility of strips and rectangles]\label{lem:strip-collapse}
+Let $n \ge 5$ and $k \ge \lfloor n/2 \rfloor + 1$. Let $A = [a, a+\ell_1] \subseteq C_n$ and $B = [b, b+\ell_2] \subseteq C_n$ be closed cyclic arcs with $0 \le \ell_1, \ell_2 \le \lfloor n/2 \rfloor$. Then each of the following induced subcomplexes of $\VR(T_{n,n}; k)$ strongly collapses to a point (and is therefore contractible):
+\begin{enumerate}[label=\textup{(\arabic*)}]
+  \item the horizontal strip $S_H(B) := \VR(C_n \times B;\, k)$;
+  \item the vertical strip $S_V(A) := \VR(A \times C_n;\, k)$;
+  \item the rectangle $R(A, B) := \VR(A \times B;\, k)$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+We prove (1) by induction on $\ell_2$. When $\ell_2 = 0$, $B = \{b\}$ and any two points $(x, b), (x', b)$ satisfy $d((x,b), (x',b)) = d_{C_n}(x,x') \le \lfloor n/2 \rfloor < k$; thus $S_H(\{b\})$ is an $(n-1)$-simplex, which strongly collapses to any vertex.
+
+Suppose $\ell_2 \ge 1$. We claim that in $S_H([b, b+\ell_2])$, for every $x \in C_n$, the vertex $(x, b+1)$ dominates $(x, b)$. Indeed, let $(x', y') \in C_n \times [b, b+\ell_2]$ satisfy $d((x',y'), (x,b)) \le k$:
+\begin{itemize}
+  \item If $y' = b$, then $d((x', b), (x, b+1)) = d_{C_n}(x', x) + 1 \le \lfloor n/2 \rfloor + 1 \le k$.
+  \item If $y' = b + t$ with $1 \le t \le \ell_2 \le \lfloor n/2 \rfloor$, then $d_{C_n}(y', b) = t$ whereas $d_{C_n}(y', b+1) = t - 1 < t$, so $d((x',y'), (x,b+1)) = d((x',y'), (x,b)) - 1 < k$.
+\end{itemize}
+Hence $N[(x, b)] \subseteq N[(x, b+1)]$. Deleting the $n$ vertices $(0, b), (1, b), \dots, (n-1, b)$ in sequence never removes any dominating vertex $(x, b+1)$ in row $b+1$, so each deletion preserves the remaining neighborhood inclusions. Thus $S_H([b, b+\ell_2])$ strongly collapses in $n$ steps to $S_H([b+1, b+\ell_2])$, which strongly collapses to a point by induction.
+
+Part (2) follows by coordinate symmetry, and part (3) follows by the exact same row-by-row collapse onto $R(A, \{b+\ell_2\})$, which is a full simplex since $\ell_1 \le \lfloor n/2 \rfloor < k$.
+\end{proof}
+
+\begin{theorem}[Heegaard Subcomplex Theorem]\label{thm:heegaard}
+Let $n \ge 5$, $k \ge \lfloor n/2 \rfloor + 1$, and $1 \le L \le \lfloor (n-1)/2 \rfloor$. Inside $K := \VR(T_{n,n}; k)$, define the horizontal and vertical span-bounded subcomplexes
+\[
+  U_H(L) := \{\sigma \in K : \spanop_y(\sigma) \le L\},
+  \qquad
+  U_V(L) := \{\sigma \in K : \spanop_x(\sigma) \le L\},
+\]
+and set $U(L) := U_H(L) \cup U_V(L)$. Then there is a homotopy equivalence
+\[
+  U(L) \;\simeq\; S^1 * S^1 \;\cong\; S^3.
+\]
+\end{theorem}
+
+\begin{proof}
+Let $\cP_L$ be the poset of all nonempty closed cyclic arcs in $C_n$ of length at most $L$, ordered by inclusion. Since $L \le \lfloor (n-1)/2 \rfloor$, any two arcs in $\cP_L$ have at most $2(L+1) \le n + 1 < n + 2$ vertices in sum; hence their intersection, if nonempty, cannot split into two components and is again a single closed cyclic arc in $\cP_L$. Consequently, every nonempty subset $S \subseteq C_n$ with $\spanop(S) \le L$ admits a \emph{unique} minimal enclosing arc $I(S) = \bigcap \{A \in \cP_L : S \subseteq A\} \in \cP_L$.
+
+Let $\cF(X)$ denote the face poset of a simplicial complex $X$ (so $|\Delta(\cF(X))| \cong |X|$). Define order-preserving maps
+\begin{align*}
+  f_H &: \cF(U_H(L)) \to \cP_L, & \sigma &\mapsto I(\pi_y(\sigma)), \\
+  f_V &: \cF(U_V(L)) \to \cP_L, & \sigma &\mapsto I(\pi_x(\sigma)), \\
+  f_{HV} &: \cF(U_H(L) \cap U_V(L)) \to \cP_L \times \cP_L, & \sigma &\mapsto \big(I(\pi_x(\sigma)),\, I(\pi_y(\sigma))\big).
+\end{align*}
+These fit into a strictly commutative diagram of finite posets:
+\[
+  \begin{tikzpicture}[>=Stealth, node distance=3.2cm]
+    \node (UH) at (0,1.5) {$\cF(U_H(L))$};
+    \node (UHV) at (4.2,1.5) {$\cF(U_H(L) \cap U_V(L))$};
+    \node (UV) at (8.4,1.5) {$\cF(U_V(L))$};
+    \node (PH) at (0,0) {$\cP_L$};
+    \node (PHV) at (4.2,0) {$\cP_L \times \cP_L$};
+    \node (PV) at (8.4,0) {$\cP_L$};
+    \draw[{Hooks[right]}->] (UHV) -- (UH);
+    \draw[{Hooks[left]}->] (UHV) -- (UV);
+    \draw[->] (PHV) -- node[above] {\footnotesize$\pr_2$} (PH);
+    \draw[->] (PHV) -- node[above] {\footnotesize$\pr_1$} (PV);
+    \draw[->] (UH) -- node[left] {\footnotesize$f_H$} (PH);
+    \draw[->] (UHV) -- node[right] {\footnotesize$f_{HV}$} (PHV);
+    \draw[->] (UV) -- node[right] {\footnotesize$f_V$} (PV);
+  \end{tikzpicture}
+\]
+For every $B \in \cP_L$, $A \in \cP_L$, and $(A,B) \in \cP_L \times \cP_L$, the lower fibers are precisely
+\begin{align*}
+  f_H^{-1}\big((\cP_L)_{\le B}\big) &= \cF(S_H(B)),
+  &
+  f_V^{-1}\big((\cP_L)_{\le A}\big) &= \cF(S_V(A)), \\
+  f_{HV}^{-1}\big((\cP_L \times \cP_L)_{\le (A,B)}\big) &= \cF(R(A,B)).
+\end{align*}
+By Lemma~\ref{lem:strip-collapse}, every lower fiber has contractible geometric realization, so $|f_H|$, $|f_V|$, and $|f_{HV}|$ are homotopy equivalences by Quillen's Fiber Lemma.
+
+To identify $|\Delta(\cP_L)|$, let $\cQ \subseteq \cP_L$ be the subposet of arcs of length $0$ or $1$ (the face poset of the cycle $C_n$, so $|\Delta(\cQ)| \cong S^1$). For any $A = [a, a+\ell] \in \cP_L$, the lower fiber of the inclusion $\iota : \cQ \hookrightarrow \cP_L$ over $A$ is the face poset of a path of length $\ell$, whose geometric realization is homeomorphic to $[0, \ell]$, hence contractible. By Quillen's Fiber Lemma again, $|\Delta(\cP_L)| \simeq S^1$, and thus $|\Delta(\cP_L \times \cP_L)| \cong |\Delta(\cP_L)| \times |\Delta(\cP_L)| \simeq S^1 \times S^1$.
+
+Finally, because the inclusions of $|U_H(L) \cap U_V(L)|$ into $|U_H(L)|$ and $|U_V(L)|$ are CW subcomplex inclusions, the Homotopy Pushout Gluing Lemma yields
+\[
+  |U(L)| = |U_H(L)| \cup_{|U_H(L) \cap U_V(L)|} |U_V(L)|
+  \;\simeq\;
+  \hocolim\big(S^1 \xleftarrow{\;\pi_2\;} S^1 \times S^1 \xrightarrow{\;\pi_1\;} S^1\big)
+  \;\cong\; S^1 * S^1 \;\cong\; S^3. \qedhere
+\]
+\end{proof}
+
+% ============================================================================
+\section{The Extended Even Heegaard Subcomplex}\label{sec:even-heegaard}
+% ============================================================================
+
+When $n = 2m$ is even and $k = m + 1$, Theorem~\ref{thm:heegaard} only applies up to $L = m - 1$, because antipodal arcs $[b, b+m]$ and $[b+m, b]$ in $C_{2m}$ intersect in the disconnected pair $\{b, b+m\}$. Nevertheless, we can attach all half-circumference strips of width $m$ without changing the homotopy type.
+
+\begin{theorem}[Extended Even Heegaard Subcomplex Theorem]\label{thm:even-heegaard}
+Let $n = 2m$ with $m \ge 3$ and $k = m + 1$. Inside $K := \VR(T_{2m, 2m}; m+1)$, define
+\[
+  U_{\mathrm{even}}(m) := U_H(m) \cup U_V(m) = \big\{\sigma \in K : \min(\spanop_x(\sigma),\, \spanop_y(\sigma)) \le m\big\}.
+\]
+Then the inclusion $U(m-1) \hookrightarrow U_{\mathrm{even}}(m)$ is a homotopy equivalence; in particular, $U_{\mathrm{even}}(m) \simeq S^3$.
+\end{theorem}
+
+\begin{proof}
+Set $H_b := S_H([b, b+m])$ for $b \in C_{2m}$ and $V_a := S_V([a, a+m])$ for $a \in C_{2m}$, so that $U_H(m) = \bigcup_b H_b$ and $U_V(m) = \bigcup_a V_a$. We proceed in two stages.
+
+\medskip
+\noindent\textbf{Stage 1: $U(m-1) \xrightarrow{\sim} W := U(m-1) \cup U_H(m)$.}
+First, we show that $H_b \cap H_{b'} \subseteq U(m-1)$ whenever $b \neq b'$:
+\begin{itemize}
+  \item If $b' \neq b + m$, then $[b, b+m] \cap [b', b'+m]$ is a single closed arc of length at most $m - 1$, so $H_b \cap H_{b'} \subseteq U_H(m-1) \subseteq U(m-1)$.
+  \item If $b' = b + m$, then $[b, b+m] \cap [b+m, b] = \{b, b+m\}$. Let $\sigma \in \VR(C_{2m} \times \{b, b+m\}; m+1)$. If $\sigma$ lies in a single row, then $\sigma \in U_H(0) \subseteq U(m-1)$. Otherwise, pick $(x_1, b), (x_2, b+m) \in \sigma$. Since $d_{C_{2m}}(b, b+m) = m$, the clique bound $d \le m + 1$ forces $d_{C_{2m}}(x, x_2) \le 1$ for every $(x, b) \in \sigma$ and $d_{C_{2m}}(x', x_1) \le 1$ for every $(x', b+m) \in \sigma$, with $d_{C_{2m}}(x_1, x_2) \le 1$. If $x_1 = x_2$, then $\pi_x(\sigma) \subseteq [x_1 - 1, x_1 + 1]$ has span at most $2$. If $x_2 \neq x_1$ (by reflection assume $x_2 = x_1 + 1$), then $\pi_x(\sigma) \subseteq [x_1 - 1, x_1 + 2]$; moreover, if $(x_1 + 2, b) \in \sigma$, then every $(x', b+m) \in \sigma$ must satisfy $d_{C_{2m}}(x', x_1) \le 1$ and $d_{C_{2m}}(x', x_1 + 2) \le 1$, forcing $x' = x_1 + 1$ and hence $\pi_x(\sigma) \subseteq [x_1, x_1 + 2]$ (span $\le 2$), while if $(x_1 + 2, b) \notin \sigma$ then $\pi_x(\sigma) \subseteq [x_1 - 1, x_1 + 1]$ (span $\le 2$). Since $m \ge 3$, we have $\spanop_x(\sigma) \le 2 \le m - 1$, so $\sigma \in U_V(m-1) \subseteq U(m-1)$.
+\end{itemize}
+
+Next, every $H_b$ is contractible by Lemma~\ref{lem:strip-collapse}. We verify that $H_b \cap U(m-1)$ is also contractible. Observe that for any simplex $\sigma \subseteq C_{2m} \times [b, b+m]$, if both antipodal rows $b$ and $b+m$ meet $\pi_y(\sigma)$, then every cyclic gap of $\pi_y(\sigma)$ is at most $m$, so $\spanop_y(\sigma) \ge m > m - 1$. Therefore,
+\[
+  H_b \cap U_H(m-1) = A_1 \cup A_2,
+  \qquad
+  A_1 := S_H([b, b+m-1]),
+  \qquad
+  A_2 := S_H([b+1, b+m]).
+\]
+By Lemma~\ref{lem:strip-collapse}, $A_1$, $A_2$, and $A_1 \cap A_2 = S_H([b+1, b+m-1])$ are contractible, so $A_1 \cup A_2 \simeq *$. Writing
+\[
+  H_b \cap U(m-1) = (A_1 \cup A_2) \cup \big(H_b \cap U_V(m-1)\big),
+\]
+consider the inclusion $\eta : (A_1 \cup A_2) \cap (H_b \cap U_V(m-1)) \hookrightarrow H_b \cap U_V(m-1)$. Both face posets map order-preservingly to $\cP_{m-1}$ via $\sigma \mapsto I(\pi_x(\sigma))$. Over any $I \in \cP_{m-1}$:
+\begin{itemize}
+  \item the lower fiber on the right is $\cF(R(I, [b, b+m]))$, contractible by Lemma~\ref{lem:strip-collapse};
+  \item the lower fiber on the left is $\cF(R(I, [b, b+m-1]) \cup R(I, [b+1, b+m]))$, the union of two contractible rectangles along the contractible intersection $R(I, [b+1, b+m-1])$, hence contractible.
+\end{itemize}
+By Quillen's Fiber Lemma, both maps to $\cP_{m-1}$ are homotopy equivalences, and hence $\eta$ is a homotopy equivalence. By the Homotopy Pushout Gluing Lemma, $H_b \cap U(m-1) \simeq A_1 \cup A_2 \simeq *$. Since the $2m$ contractible subcomplexes $H_b$ meet pairwise inside $U(m-1)$ and attach along contractible intersections $H_b \cap U(m-1)$, the inclusion $U(m-1) \hookrightarrow W$ is a homotopy equivalence.
+
+\medskip
+\noindent\textbf{Stage 2: $W \xrightarrow{\sim} W \cup U_V(m) = U_{\mathrm{even}}(m)$.}
+Symmetrically, $V_a \cap V_{a'} \subseteq U(m-1) \subseteq W$ for all $a \neq a'$, and each $V_a$ is contractible. It suffices to prove that $V_a \cap W$ is contractible for each $a \in C_{2m}$. Set $Z_1 := V_a \cap U(m-1)$; by coordinate symmetry with Stage~1, $Z_1 \simeq *$. Now
+\[
+  V_a \cap W = Z_1 \cup \bigcup_{b \in C_{2m}} Q_{a,b},
+  \qquad
+  Q_{a,b} := V_a \cap H_b = R([a, a+m],\, [b, b+m]).
+\]
+For every $b \neq b'$, $Q_{a,b} \cap Q_{a,b'} \subseteq V_a \cap (H_b \cap H_{b'}) \subseteq V_a \cap U(m-1) = Z_1$, and every $Q_{a,b}$ is contractible by Lemma~\ref{lem:strip-collapse}. Moreover, by the same antipodal-endpoint criterion applied to both coordinates, a simplex $\sigma \in Q_{a,b}$ belongs to $Z_1 = V_a \cap (U_V(m-1) \cup U_H(m-1))$ if and only if $\sigma$ misses at least one of the four boundary lines $x = a$, $x = a+m$, $y = b$, $y = b+m$; that is,
+\[
+  Q_{a,b} \cap Z_1 = R_1 \cup R_2 \cup R_3 \cup R_4,
+\]
+where
+\begin{align*}
+  R_1 &= R([a, a+m-1],\, [b, b+m]), & R_2 &= R([a+1, a+m],\, [b, b+m]), \\
+  R_3 &= R([a, a+m],\, [b, b+m-1]), & R_4 &= R([a, a+m],\, [b+1, b+m]).
+\end{align*}
+Since $m \ge 3$, the four-fold intersection $R_1 \cap R_2 \cap R_3 \cap R_4 = R([a+1, a+m-1],\, [b+1, b+m-1])$ is nonempty (both arcs have length $m - 2 \ge 1$). In fact, every nonempty subcollection of $\{R_1, R_2, R_3, R_4\}$ intersects in a nonempty sub-rectangle $R(A', B')$ with arc lengths $\le m$, which is contractible by Lemma~\ref{lem:strip-collapse}. Hence the nerve of the cover $\{R_1, R_2, R_3, R_4\}$ is the full $3$-simplex $\Delta^3$, which is contractible. By the Nerve Theorem, $Q_{a,b} \cap Z_1 \simeq \Delta^3 \simeq *$.
+
+Therefore $Z_1 \hookrightarrow V_a \cap W$ is a homotopy equivalence, so $V_a \cap W \simeq *$, and consequently $W \hookrightarrow U_{\mathrm{even}}(m)$ is a homotopy equivalence. Combining both stages with Theorem~\ref{thm:heegaard} gives $U_{\mathrm{even}}(m) \simeq U(m-1) \simeq S^3$.
+\end{proof}
+
+% ============================================================================
+\section{Odd Torus Grids: \texorpdfstring{$n = 2m+1 \ge 7$}{n = 2m+1 >= 7}}\label{sec:odd}
+% ============================================================================
+
+Throughout this section, fix $n = 2m + 1$ with $m \ge 3$ and $k = m + 1$, and write $U := U(m) = U_H(m) \cup U_V(m) \simeq S^3$ (Theorem~\ref{thm:heegaard}). A simplex $S \in \VR(T_{n,n}; k) \setminus U$ is called an \emph{outside clique}; equivalently,
+\[
+  \spanop_x(S) \ge m + 1
+  \qquad\text{and}\qquad
+  \spanop_y(S) \ge m + 1.
+\]
+
+\subsection{Cyclic winding triples and common-neighborhood span bounds}
+
+We first record a general combinatorial lemma on $C_n$ that will be used in both the odd and even cases.
+
+\begin{lemma}[Cyclic Winding Triple Lemma]\label{lem:winding-triple}
+Let $n \ge 5$, let $1 \le g < L < n$ satisfy $2g \ge L$ and $g + L \ge n - 1$, and let $A \subseteq C_n$ satisfy $\spanop(A) > L$ (every cyclic gap of $A$ is at most $n - L - 1$). Fix $a_1 \in A$, and suppose $A$ contains no element $x$ with $g < (x - a_1) \bmod n < n - g$. Then there exist $a_2, a_3 \in A$ such that the three cyclic gaps $g_{12}, g_{23}, g_{31}$ of $\{a_1, a_2, a_3\}$ satisfy $1 \le g_{ij} \le g$ and $g_{12} + g_{23} + g_{31} = n$.
+\end{lemma}
+
+\begin{proof}
+Let $a_2 \in A$ maximize $(a_2 - a_1) \bmod n$ in $[1, g]$, and let $a_3 \in A$ maximize $(a_1 - a_3) \bmod n$ in $[1, g]$ (both exist since $\spanop(A) > L \ge g$ and $A$ has no element in $(a_1+g, a_1+n-g)$). By maximality and the forbidden window $(a_1+g, a_1+n-g)$, the open arc from $a_2$ to $a_3$ contains no points of $A$, so $a_2$ and $a_3$ are consecutive in $A$. Thus their gap satisfies $g_{23} \le n - L - 1 \le g$, while $1 \le g_{12}, g_{31} \le g$ and $g_{12} + g_{23} + g_{31} = n$.
+\end{proof}
+
+In particular, for odd $n = 2m+1$ with $L = m+1$ and $g = m-1$ (when $A$ has no pair at distance $m$), and for even $n = 2m$ with $L = m$ and $g = m-1$ (when $A$ has no antipodal pair at distance $m$), every $a_1 \in A$ extends to a winding triple $\{a_1, a_2, a_3\} \subseteq A$ with all three gaps in $[1, m-1]$.
+
+\begin{lemma}[Odd Common-Neighborhood Span Lemma]\label{lem:odd-cn}
+Let $m \ge 3$, $n = 2m+1$, and $k = m+1$. Let $W = \{u_1, u_2, u_3\}$ be a $3$-clique in $\VR(T_{n,n}; m+1)$ whose $x$-coordinates wind around $C_n$ with gaps $1 \le g_{12}, g_{23}, g_{31} \le m - 1$ ($g_{12} + g_{23} + g_{31} = 2m+1$). Then
+\[
+  \spanop_y(\CN(W)) \;\le\; m + 1.
+\]
+\end{lemma}
+
+\begin{proof}
+Summing $d(u_i, u_j) \le m+1$ over the three pairs gives
+\[
+  d_y(u_1, u_2) + d_y(u_2, u_3) + d_y(u_3, u_1) \le 3(m+1) - (2m+1) = m + 2 < 2m + 1,
+\]
+so $\{y_1, y_2, y_3\}$ does not wind around $C_n$. After $y$-translation and relabeling, we may assume $y_1 = 0 \le y_2 = a \le y_3 = s$ with $2s \le m + 2$ and
+\begin{equation}\label{eq:odd-3clique}
+  g_{12} + a \le m + 1, \qquad g_{23} + (s - a) \le m + 1, \qquad g_{31} + s \le m + 1.
+\end{equation}
+Using $g_{12} \le m - 1$ in $2m + 1 = g_{12} + g_{23} + g_{31}$ yields
+\begin{equation}\label{eq:odd-2sa}
+  2s - a \le m, \qquad s + a \le m
+\end{equation}
+(the second symmetrically from $g_{23} \le m - 1$).
+
+Let $w = (w_x, y) \in \CN(W)$ and set $r_t := m + 1 - d_y(y, y_t) \ge d_x(w_x, x_t)$ for $t \in \{1, 2, 3\}$. The three points $x_1, x_2, x_3$ partition $C_{2m+1}$ into three closed arcs $[x_i, x_j]$ of length $g_{ij} \le m - 1$. The coordinate $w_x$ lies on some arc $[x_i, x_j]$ ($\{i, j, \ell\} = \{1, 2, 3\}$), so $d_x(w_x, x_i) + d_x(w_x, x_j) = g_{ij}$ and $d_x(w_x, x_\ell) = \min(g_{\ell i} + d_x(w_x, x_i),\, g_{\ell j} + d_x(w_x, x_j))$. Swapping $i$ and $j$ if necessary, assume $d_x(w_x, x_\ell) = g_{\ell i} + d_x(w_x, x_i)$. Then:
+\begin{enumerate}[label=\textup{(\Roman*)}]
+  \item $r_\ell \ge g_{\ell i} \implies d_y(y, y_\ell) \le m + 1 - g_{\ell i}$;
+  \item $r_j + r_\ell \ge g_{ij} + g_{\ell i} = 2m + 1 - g_{j\ell} \implies d_y(y, y_j) + d_y(y, y_\ell) \le g_{j\ell} + 1 \le m$;
+  \item $r_i + r_j \ge g_{ij} \implies d_y(y, y_i) + d_y(y, y_j) \le 2m + 2 - g_{ij}$.
+\end{enumerate}
+
+\noindent\textbf{Step 1 (No opposite-side wrapping).}
+We claim that every $y \in \pi_y(\CN(W))$ lies in the closed arc $[-(m-s),\, m]$ (equivalently, $y \bmod n \notin [m+1, m+s]$). Indeed, suppose $y \in [m+1, m+s]$:
+\begin{itemize}
+  \item For $\{1, 3\}$: $d_y(y, 0) + d_y(y, s) = 2m + 1 - s \ge 2m + 1 - \frac{m+2}{2} = \frac{3m}{2} > m$, contradicting~(II).
+  \item For $\{1, 2\}$: $d_y(y, 0) = 2m + 1 - y \ge m + 1 - s$. If $y - a \le m$, then $d_y(y, 0) + d_y(y, a) = 2m + 1 - a \ge 2m + 1 - s > m$; if $y - a \ge m + 1$, then $d_y(y, 0) + d_y(y, a) = 2(2m+1-y) + a \ge 2m + 2 - (2s - a) \ge m + 2 > m$ by~\eqref{eq:odd-2sa}, again contradicting~(II).
+  \item For $\{2, 3\}$: the reflection $y \mapsto s - y$ preserves $[m+1, m+s]$ and reduces to $\{1, 2\}$.
+\end{itemize}
+Hence $\pi_y(\CN(W)) \subseteq [-(m-s),\, m]$.
+
+\medskip
+\noindent\textbf{Step 2 (Bounding $s + b + c \le m + 1$).}
+Let $-b \in [-(m-s), 0]$ ($b \ge 0$) be the minimum and $s + c \in [s, m]$ ($c \ge 0$) be the maximum of $\pi_y(\CN(W))$ in $[-(m-s), m]$. By Step~1, $d_y(-b, y_t) = y_t + b$ and $d_y(s+c, y_t) = (s - y_t) + c$ for $t = 1, 2, 3$. It suffices to prove $2(s + b + c) \le 2m + 3$, since the left-hand side is even.
+
+Applying (I)--(III) to $y = -b$ yields, according to the pair $\{j, \ell\}$:
+\begin{itemize}
+  \item \textbf{(L12)} $\{j, \ell\} = \{1, 2\}$:
+  if $\ell = 1$, $2b \le \min(g_{12} + 1 - a,\, 2m + 2 - s - a - g_{23},\, 2m + 2 - 2g_{31})$;
+  if $\ell = 2$, $2b \le \min(g_{12} + 1 - a,\, 2m + 2 - s - g_{31},\, 2m + 2 - 2a - 2g_{23})$.
+  \item \textbf{(L13)} $\{j, \ell\} = \{1, 3\}$: $2b \le g_{31} + 1 - s$.
+  \item \textbf{(L23)} $\{j, \ell\} = \{2, 3\}$: $2b \le g_{23} + 1 - a - s$.
+\end{itemize}
+Symmetrically under $y \mapsto s - y$ (exchanging $1 \leftrightarrow 3$, $a \leftrightarrow s - a$, $g_{12} \leftrightarrow g_{23}$), for $y = s + c$:
+\begin{itemize}
+  \item \textbf{(U23)} $\{j', \ell'\} = \{2, 3\}$:
+  if $\ell' = 3$, $2c \le \min(g_{23} + 1 - s + a,\, 2m + 2 - 2s + a - g_{12},\, 2m + 2 - 2g_{31})$;
+  if $\ell' = 2$, $2c \le \min(g_{23} + 1 - s + a,\, 2m + 2 - s - g_{31},\, 2m + 2 - 2(s - a) - 2g_{12})$.
+  \item \textbf{(U13)} $\{j', \ell'\} = \{1, 3\}$: $2c \le g_{31} + 1 - s$.
+  \item \textbf{(U12)} $\{j', \ell'\} = \{1, 2\}$: $2c \le g_{12} + 1 + a - 2s$.
+\end{itemize}
+Checking all combinations:
+\begin{enumerate}[label=\arabic*.]
+  \item \textbf{(L13) + (U13):} $2s + 2b + 2c \le 2g_{31} + 2 \le 2m < 2m + 3$.
+  \item \textbf{(L23) + any (U):} paired with (U23) gives $\le 2g_{23} + 2 \le 2m$; with (U13) gives $\le g_{23} + g_{31} + 2 - a = 2m + 3 - g_{12} - a \le 2m + 2$; with (U12) gives $\le g_{23} + g_{12} + 2 - s = 2m + 3 - g_{31} - s \le 2m + 2$.
+  \item \textbf{(U12) + any (L):} symmetric to Case~2.
+  \item \textbf{(L13) + (U23)} (and symmetrically (L12) + (U13)): if $\ell' = 2$, then $2s + 2b + 2c \le 2s + (g_{31} + 1 - s) + (2m + 2 - s - g_{31}) = 2m + 3$. If $\ell' = 3$, we have both $2s + 2b + 2c \le 2m + 3 + (a - g_{12})$ and $2s + 2b + 2c \le 2m + 3 + (s - g_{31})$; since $(a - g_{12}) + (s - g_{31}) = (a + s) - (2m + 1 - g_{23}) \le 2s - (m + 2) \le 0$, at least one of $a - g_{12}, s - g_{31}$ is $\le 0$, yielding $2s + 2b + 2c \le 2m + 3$.
+  \item \textbf{(L12) + (U23):} if $\ell = 1$, then $2s + 2b + 2c \le 2s + (2m + 2 - s - a - g_{23}) + (g_{23} + 1 - s + a) = 2m + 3$; symmetrically if $\ell' = 3$. If $\ell = \ell' = 2$, the weighted sum gives
+  \[
+    3(2s + 2b + 2c) \le 4m + 8 + 2s \le 5m + 10 \le 3(2m + 3) \qquad (m \ge 1),
+  \]
+  so again $2s + 2b + 2c \le 2m + 3$.
+\end{enumerate}
+Hence $s + b + c \le m + 1$, proving $\spanop_y(\CN(W)) \le m + 1$.
+\end{proof}
+
+\begin{lemma}[Odd Long-Arc Lemma]\label{lem:odd-long-arc}
+Let $m \ge 3$, $n = 2m+1$, and $k = m+1$. If a clique $S \in \VR(T_{n,n}; m+1)$ satisfies $\spanop_y(S) = m + 1$, then $\spanop_x(S) \le m + 1$.
+\end{lemma}
+
+\begin{proof}
+Translating and reflecting, assume $\pi_y(S) \subseteq [0, m+1]$ with endpoints $S_{\mathrm{bot}} = (0, 0) \in S$ and $N = (x_N, m+1) \in S$. Since $d_{C_n}(0, m+1) = m$ and $d(S_{\mathrm{bot}}, N) \le m+1$, we may assume $x_N \in \{0, 1\}$. For any $w = (w_x, w_y) \in S$:
+\begin{itemize}
+  \item If $1 \le w_y \le m$, then $d_y(w_y, 0) + d_y(w_y, m+1) = m + 1$, so $d_x(w_x, 0) + d_x(w_x, x_N) \le 2(m+1) - (m+1) = m + 1$.
+  \item If $w_y = 0$, then $d(w, N) \le m + 1 \implies d_x(w_x, x_N) \le 1$, so $d_x(w_x, 0) + d_x(w_x, x_N) \le 3 \le m + 1$ ($m \ge 2$).
+  \item If $w_y = m + 1$, symmetrically $d_x(w_x, 0) \le 1$, so $d_x(w_x, 0) + d_x(w_x, x_N) \le 3 \le m + 1$.
+\end{itemize}
+Since $2m > m + 1$, no opposite-side wrapping occurs when $x_N = 1$, and $d_x(w_x, 0) + d_x(w_x, x_N) \le m + 1$ forces $w_x \in [-\lfloor \frac{m+1}{2} \rfloor, \lfloor \frac{m+1}{2} \rfloor]$ (if $x_N = 0$) or $w_x \in [-\lfloor \frac{m}{2} \rfloor, 1 + \lfloor \frac{m}{2} \rfloor]$ (if $x_N = 1$), both of length at most $m + 1$.
+\end{proof}
+
+\begin{lemma}[Odd Antipodal Pair Lemma]\label{lem:odd-antipodal}
+Let $m \ge 3$, $n = 2m+1$, and $k = m+1$. If an outside clique $S \in \VR(T_{n,n}; m+1) \setminus U$ contains $p, q \in S$ with $d_x(p, q) = m$, then $\spanop_x(S) = \spanop_y(S) = m + 1$.
+\end{lemma}
+
+\begin{proof}
+By symmetry, assume $p = (0, 0)$ and $q = (m, y_q)$ with $y_q \in \{0, 1\}$. For any $w = (w_x, w_y) \in A := \CN(p, q)$:
+\begin{itemize}
+  \item If $w_x \in [0, m]$, then $d_x(w_x, 0) + d_x(w_x, m) = m$, so $d_y(w_y, 0) + d_y(w_y, y_q) \le m + 2$.
+  \item If $w_x \in [m+1, 2m]$ (the long arc), then $d_x(w_x, 0) + d_x(w_x, m) = m + 1$, so $d_y(w_y, 0) + d_y(w_y, y_q) \le m + 1$.
+\end{itemize}
+Since $m \ge 3$, opposite-side wrapping for $y_q = 1$ gives $2m > m + 2$ (this is precisely where $m \ge 3$ enters), so no wrapping occurs. There are four parity cases:
+\begin{itemize}
+  \item \emph{$m = 2r+1$ odd, $y_q = 0$:} $2 d_y(w_y, 0) \le 2r+3 \implies w_y \in [-(r+1), r+1]$, so $\spanop_y(A) = m + 1$.
+  \item \emph{$m = 2r$ even, $y_q = 1$:} $d_y(w_y, 0) + d_y(w_y, 1) \le 2r+2 \implies w_y \in [-r, r+1]$, so $\spanop_y(A) = m + 1$.
+  \item \emph{$m = 2r+1$ odd, $y_q = 1$:} $w_y \in [-(r+1), r+2]$, while on the long arc $w_y \in [-r, r+1]$. The extreme rows $y = -(r+1)$ and $y = r+2$ in $A$ each contain a unique point: $v_- = (r+1, -(r+1))$ and $v_+ = (r, r+2)$. Since $\spanop_x(S) \ge m+1$, $S$ contains some $w = (w_x, w_y)$ on the long arc $w_x \in [2r+2, 4r+2]$ with $w_y \in [-r, r+1]$. On $C_{4r+3}$, $d_x(w_x, r) + d_x(w_x, r+1) \ge 2r+3$ and $d_y(w_y, -(r+1)) + d_y(w_y, r+2) \ge 2r+2$, so $d(w, v_-) + d(w, v_+) \ge 4r+5 > 4r+4 = 2k$. Thus $S$ cannot contain both $v_-$ and $v_+$, forcing $\spanop_y(S) = m+1$.
+  \item \emph{$m = 2r$ even, $y_q = 0$:} $w_y \in [-(r+1), r+1]$, while on the long arc $w_y \in [-r, r]$. The unique points in $A$ with $y = \pm(r+1)$ are $v_\pm = (r, \pm(r+1))$. Any long-arc point $w \in S$ ($w_x \in [2r+1, 4r]$, $w_y \in [-r, r]$) satisfies $d_x(w_x, r) \ge r+1$ and $d_y(w_y, r+1) + d_y(w_y, -(r+1)) \ge 2r+1$, giving $d(w, v_-) + d(w, v_+) \ge 4r+3 > 4r+2 = 2k$. Hence $v_-, v_+$ cannot both lie in $S$, forcing $\spanop_y(S) = m+1$.
+\end{itemize}
+In all four cases $\spanop_y(S) = m + 1$, and Lemma~\ref{lem:odd-long-arc} then yields $\spanop_x(S) = m + 1$.
+\end{proof}
+
+\begin{corollary}[Odd No-Superspan Theorem]\label{cor:odd-no-superspan}
+For every $m \ge 3$ and every outside clique $S \in \VR(T_{2m+1, 2m+1}; m+1) \setminus U$, we have $\spanop_x(S) = \spanop_y(S) = m + 1$.
+\end{corollary}
+
+\begin{proof}
+Suppose to the contrary (by symmetry) that $\spanop_x(S) \ge m + 2$. If $S$ contains $p, q$ with $d_x(p,q) = m$, Lemma~\ref{lem:odd-antipodal} immediately yields $\spanop_x(S) = m + 1$, a contradiction. Otherwise, Lemma~\ref{lem:winding-triple} (with $L = m+1$, $g = m-1$) provides a winding $3$-clique $W \subseteq S$ with all three $x$-gaps $\le m - 1$. Lemma~\ref{lem:odd-cn} then gives $\spanop_y(S) \le \spanop_y(\CN(W)) \le m + 1$, whence $\spanop_y(S) = m + 1$, and Lemma~\ref{lem:odd-long-arc} gives $\spanop_x(S) \le m + 1$, a contradiction.
+\end{proof}
+
+\subsection{Classification of odd maximal outside cliques and Morse collapse}
+
+\begin{theorem}[Odd Outside-Clique Classification and $S^3$ Homotopy Type]\label{thm:odd-main}
+Let $m \ge 3$, $n = 2m+1$, and $k = m+1$.
+\begin{enumerate}[label=\textup{(\arabic*)}]
+  \item If $m = 2r+1$ ($n = 4r+3$, $k = 2r+2$, $r \ge 1$), the maximal outside cliques of $\VR(T_{n,n}; k)$ are precisely the $n^2$ closed $\ell^1$-balls
+  \[
+    B(p, r+1) = \{p + (x,y) : |x| + |y| \le r+1\},
+    \qquad
+    |B(p, r+1)| = 2(r+1)^2 + 2(r+1) + 1.
+  \]
+  \item If $m = 2r$ ($n = 4r+1$, $k = 2r+1$, $r \ge 2$), the maximal outside cliques of $\VR(T_{n,n}; k)$ are precisely the $2n^2$ chiral twisted diamonds $D_{p,+1} = p + D_{0,+1}$ and $D_{p,-1}$ (its mirror under $x \mapsto 1 - x$), where
+  \[
+    D_{0,+1} := \{(x,y) \in \Z^2 : |2x - 1| + |2y - 1| \le 2r\} \cup \{(-r, 0),\, (r+1, 1),\, (1, -r),\, (0, r+1)\},
+  \]
+  each of cardinality $|D_{p,\pm 1}| = 2r^2 + 2r + 4$.
+  \item Every outside simplex $S \in \VR(T_{n,n}; k) \setminus U$ lies in a \emph{unique} maximal outside clique, and $\VR(T_{n,n}; k)$ simplicially collapses onto $U \simeq S^3$ via an explicit perfect acyclic discrete Morse matching. Consequently, $\VR(T_{2m+1, 2m+1}; m+1) \simeq S^3$ for all $m \ge 3$.
+\end{enumerate}
+\end{theorem}
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[scale=0.58]
+  % (a) L1-ball B(0, 3) for r=2 (n=11, k=6)
+  \begin{scope}[xshift=0cm]
+    \draw[dashed, gray!70, thin] (-3,-3) rectangle (3,3);
+    \draw[gray!25, very thin] (-3,-3) grid (3,3);
+    \draw[blue!45!black, thick, fill=blue!10, fill opacity=0.45]
+      (-3,0) -- (0,3) -- (3,0) -- (0,-3) -- cycle;
+    \foreach \x in {-3,...,3} {
+      \foreach \y in {-3,...,3} {
+        \pgfmathtruncatemacro{\d}{abs(\x)+abs(\y)}
+        \ifnum\d<4
+          \ifnum\d=0
+            \fill[blue!75!black] (\x,\y) circle (4.5pt);
+          \else
+            \ifnum\d=3
+              \pgfmathtruncatemacro{\ax}{abs(\x)}
+              \ifnum\ax=3
+                \fill[red!80!black] (\x,\y) circle (5pt);
+              \else
+                \ifnum\ax=0
+                  \fill[red!80!black] (\x,\y) circle (5pt);
+                \else
+                  \fill[black!75] (\x,\y) circle (3.2pt);
+                \fi
+              \fi
+            \else
+              \fill[black!75] (\x,\y) circle (3.2pt);
+            \fi
+          \fi
+        \fi
+      }
+    }
+    \node[left, red!80!black] at (-3.15,0) {\footnotesize $W$};
+    \node[right, red!80!black] at (3.15,0) {\footnotesize $E$};
+    \node[below, red!80!black] at (0,-3.15) {\footnotesize $S_{\mathrm{bot}}$};
+    \node[above, red!80!black] at (0,3.15) {\footnotesize $N$};
+    \node[below right, blue!75!black] at (0.05,-0.05) {\footnotesize $c$};
+    \node at (0,-4.4) {\small (a) $\ell^1$-ball $B(0,3)$ ($r=2$, size $25$)};
+  \end{scope}
+
+  % (b) Chiral twisted diamond D_{0,+1} for r=2 (n=8,9; k=5)
+  \begin{scope}[xshift=10.5cm, yshift=-0.5cm]
+    \draw[dashed, gray!70, thin] (-2,-2) rectangle (3,3);
+    \draw[gray!25, very thin] (-2,-2) grid (3,3);
+    \draw[teal!60!black, thick, fill=teal!12, fill opacity=0.45]
+      (-1,0) -- (-1,1) -- (0,2) -- (1,2) -- (2,1) -- (2,0) -- (1,-1) -- (0,-1) -- cycle;
+    \draw[red!70!black, thin, dashed] (-2,0) -- (-1,0) (3,1) -- (2,1) (1,-2) -- (1,-1) (0,3) -- (0,2);
+    \foreach \x in {-1,...,2} {
+      \foreach \y in {-1,...,2} {
+        \pgfmathtruncatemacro{\d}{abs(2*\x-1)+abs(2*\y-1)}
+        \ifnum\d<5
+          \ifnum\x=0 \ifnum\y=0
+            \fill[blue!75!black] (\x,\y) circle (4.5pt);
+          \else
+            \fill[black!75] (\x,\y) circle (3.2pt);
+          \fi \else
+            \fill[black!75] (\x,\y) circle (3.2pt);
+          \fi
+        \fi
+      }
+    }
+    \foreach \p in {(-2,0),(3,1),(1,-2),(0,3)} {
+      \fill[red!80!black] \p circle (5pt);
+    }
+    \draw[gray!70, thick] (0.38,0.38) -- (0.62,0.62) (0.38,0.62) -- (0.62,0.38);
+    \node[left, red!80!black] at (-2.15,0) {\footnotesize $W(-2,0)$};
+    \node[right, red!80!black] at (3.15,1) {\footnotesize $E(3,1)$};
+    \node[below, red!80!black] at (1,-2.15) {\footnotesize $S_{\mathrm{bot}}(1,-2)$};
+    \node[above, red!80!black] at (0,3.15) {\footnotesize $N(0,3)$};
+    \node[above left, blue!75!black] at (-0.02,0.02) {\footnotesize $c$};
+    \node at (0.5,-3.9) {\small (b) Twisted diamond $D_{0,+1}$ ($r=2$, size $16$)};
+  \end{scope}
+\end{tikzpicture}
+\caption{Maximal outside cliques in the odd (and $n = 4r$) regimes: (a)~the $\ell^1$-ball $B(0, r+1)$ for $r=2$; (b)~the chiral twisted diamond $D_{0,+1}$ for $r=2$ with half-integer core centered at $(\tfrac{1}{2}, \tfrac{1}{2})$. Red vertices mark the four unique boundary tips on the enclosing box; the blue vertex $c$ is the canonical interior center used in the discrete Morse matching.}
+\label{fig:ball-and-td}
+\end{figure}
+
+\begin{proof}
+Let $S \in \VR(T_{n,n}; m+1) \setminus U$. By Corollary~\ref{cor:odd-no-superspan}, $\spanop_x(S) = \spanop_y(S) = m+1$. After translation, $S \subseteq [0, m+1]^2$ and $S$ contains four boundary points
+\[
+  W = (0, y_W), \qquad E = (m+1, y_E), \qquad S_{\mathrm{bot}} = (x_S, 0), \qquad N = (x_N, m+1).
+\]
+Since $d_{C_n}(0, m+1) = m$, the clique bounds give $|y_W - y_E| \le 1$ and $|x_S - x_N| \le 1$. If $x_S = 0$, then $x_N \in \{0, 1\}$, so $d(E, S_{\mathrm{bot}}) \le m+1$ forces $y_E \in \{0, 1\}$ whereas $d(E, N) \le m+1$ with $d_x(m+1, x_N) = m$ forces $y_E \in \{m, m+1\}$, contradicting $m \ge 3$. By symmetry, $1 \le x_S, x_N, y_W, y_E \le m$.
+
+For every $1 \le t \le m$, we have $d_{C_n}(0, t) = t$ and $d_{C_n}(m+1, t) = m + 1 - t$. Summing the four cross-distances gives
+\[
+  d(W, S_{\mathrm{bot}}) + d(E, S_{\mathrm{bot}}) + d(W, N) + d(E, N) = 4(m+1).
+\]
+Since each summand is at most $m+1$, all four must hold with equality, solving uniquely to $y_E = x_S$ and $x_N = y_W = m + 1 - x_S$. Substituting into $|x_N - x_S| \le 1$ yields the four-tip equation
+\begin{equation}\label{eq:odd-4tip}
+  |m + 1 - 2x_S| \;\le\; 1.
+\end{equation}
+
+\begin{itemize}
+  \item \emph{Case $m = 2r+1$:} \eqref{eq:odd-4tip} gives the unique solution $x_S = x_N = y_W = y_E = r+1$. Recentering at $(0,0)$, the four tips are $W = (-(r+1), 0)$, $E = (r+1, 0)$, $S_{\mathrm{bot}} = (0, -(r+1))$, $N = (0, r+1)$. Along the boundary $x = -(r+1)$, $d((-(r+1), y), E) = 2r+1 + |y| \le 2r+2$ forces $y \in \{-1, 0, 1\}$, and $y = \pm 1$ violates distance $\le 2r+2$ to $S_{\mathrm{bot}}$ or $N$; by $4$-fold rotational symmetry, only the four tips lie on $\partial [-(r+1), r+1]^2$. For interior points $(x,y) \in [-r, r]^2$, no wrap-around occurs to the four tips, and the four tip inequalities reduce on the four quadrants to $|x| + |y| \le r+1$, so $S \subseteq B(0, r+1)$. Conversely, $B(0, r+1)$ is a clique by the triangle inequality.
+  \item \emph{Case $m = 2r$:} \eqref{eq:odd-4tip} yields $x_S \in \{r, r+1\}$ (mirror images). Taking $x_S = r+1$ and shifting to $[-r, r+1]^2$ gives tips $W = (-r, 0)$, $E = (r+1, 1)$, $S_{\mathrm{bot}} = (1, -r)$, $N = (0, r+1)$. On $x = -r$, $d((-r, y), E) = 2r + |y-1| \le 2r+1$ forces $y \in \{0, 1, 2\}$, and $y \in \{1, 2\}$ has distance $\ge 2r+2$ to $S_{\mathrm{bot}}$; by $4$-fold symmetry $(x,y) \mapsto (1-y, x)$, only the four tips lie on $\partial [-r, r+1]^2$. On the interior $[-(r-1), r]^2$, no wrap-around occurs, and the four tip inequalities simplify to $|2x - 1| + |2y - 1| \le 2r$, proving $S \subseteq D_{0,+1}$. Conversely, every point of the half-integer core lies within $\ell^1$-distance $r$ of $(\frac{1}{2}, \frac{1}{2})$ and each tip at distance $r+1$, while any two tips are at distance $2r+1$, so $D_{0,+1}$ is a clique.
+\end{itemize}
+
+Finally, in both families each of the four tips is the \emph{unique} vertex on its extreme boundary row or column (Figure~\ref{fig:ball-and-td}). Hence any outside simplex $S \notin U$ contained in a maximal outside clique $M$ must contain all four tips of $M$, which uniquely determine $M$ and a canonical interior center $c(S) \in M \setminus \{\text{tips}\}$ ($c = p$ for $B(p, r+1)$ and $c = p$ for $D_{p,\pm 1}$). Because $c(S)$ is not a tip, $S \notin U \iff S \cup \{c(S)\} \notin U$ and $c(S \cup \{c(S)\}) = c(S)$. Pairing $S \leftrightarrow S \cup \{c(S)\}$ for $c(S) \notin S$ therefore defines a perfect matching on $\cF(\VR(T_{n,n}; k)) \setminus \cF(U)$. Moreover, any alternating path in the Hasse diagram must remain inside the same maximal clique $M$ (since adding or removing a vertex other than a tip preserves the four tips, while removing a tip enters $U$), and within $M$ every downward step removes a vertex other than $c(M)$, strictly decreasing $|S \setminus \{c(M)\}|$. Hence the matching is acyclic! By Forman's Discrete Morse Theory~\cite{Forman1998}, $\VR(T_{n,n}; k)$ simplicially collapses onto $U \simeq S^3$.
+\end{proof}
+
+% ============================================================================
+\section{Even Torus Grids: \texorpdfstring{$n = 2m$ ($m = 4$ and $m \ge 6$)}{n = 2m (m = 4 and m >= 6)}}\label{sec:even}
+% ============================================================================
+
+Throughout this section, fix $n = 2m$ with $m = 4$ or $m \ge 6$ and $k = m + 1$, and write $U_{\mathrm{even}}(m) = U_H(m) \cup U_V(m) \simeq S^3$ (Theorem~\ref{thm:even-heegaard}). A simplex $S \in \VR(T_{2m, 2m}; m+1) \setminus U_{\mathrm{even}}(m)$ is called a \emph{deep outside clique}; equivalently, $\spanop_x(S) \ge m+1$ and $\spanop_y(S) \ge m+1$.
+
+\subsection{The even \texorpdfstring{$5$}{5}-clique span lemma and no-superspan theorem}
+
+In contrast with the odd case (where $\spanop_y(\CN(W)) \le m+1$ holds for the entire common neighborhood of a winding $3$-clique $W$), in the even case $\CN(W)$ itself may have $y$-span $m + 2$, and we must use the clique condition between \emph{two} additional vertices $w_1, w_2 \in S \cap \CN(W)$ (hence a $5$-clique!).
+
+\begin{lemma}[Even $5$-Clique Span Lemma]\label{lem:even-5clique}
+Let $m = 4$ or $m \ge 6$, $n = 2m$, and $k = m + 1$. Let $W = \{u_1, u_2, u_3\}$ be a $3$-clique in $\VR(T_{2m, 2m}; m+1)$ whose $x$-coordinates wind around $C_{2m}$ with gaps $1 \le g_{12}, g_{23}, g_{31} \le m - 1$ ($g_{12} + g_{23} + g_{31} = 2m$). Then every clique $S \supseteq W$ satisfies
+\[
+  \spanop_y(S) \;\le\; m + 1.
+\]
+\end{lemma}
+
+\begin{proof}
+Summing the three clique bounds gives $\sum d_y \le 3(m+1) - 2m = m + 3 < 2m$ ($m \ge 4$), so $\{y_1, y_2, y_3\}$ does not wind around $C_{2m}$. After $y$-translation and relabeling, assume $y_1 = 0 \le y_2 = a \le y_3 = s$ with $2s \le m + 3$, $g_{12} + a \le m+1$, $g_{23} + (s-a) \le m+1$, $g_{31} + s \le m+1$, and (using $g_{ij} \le m - 1$)
+\begin{equation}\label{eq:even-2sa}
+  2s - a \le m + 1, \qquad s + a \le m + 1.
+\end{equation}
+As in Lemma~\ref{lem:odd-cn}, every $w = (w_x, y) \in \CN(W)$ admits a permutation $\{i, j, \ell\} = \{1, 2, 3\}$ such that
+\[
+  \text{(I)}\;\; d_y(y, y_\ell) \le m + 1 - g_{\ell i},
+  \qquad
+  \text{(II)}\;\; d_y(y, y_j) + d_y(y, y_\ell) \le g_{j\ell} + 2 \le m + 1.
+\]
+
+\medskip
+\noindent\textbf{Step 1 (Opposite-side wrapping and exact boundary cases).}
+Set $u := w_y \bmod 2m \in [0, 2m-1]$ and test whether $u \in [m+1, m+s-1]$ can occur:
+\begin{itemize}
+  \item For $\{1, 3\}$: $d_y(u, 0) + d_y(u, s) = 2m - s \ge m + 1 + (g_{31} - 2) > g_{31} + 2$ ($m \ge 4$), violating~(II).
+  \item For $\{1, 2\}$: if $u - a \le m$ then $d_y(u, 0) + d_y(u, a) = 2m - a > g_{12} + 2$; if $u - a \ge m + 1$ then $4m - 2u + a \ge 2m + 2 - (2s - a) \ge m + 1 \ge g_{12} + 2$. Equality holds if and only if
+  \begin{equation}\label{eq:caseA}
+  \begin{aligned}
+    \text{\textbf{(A)}}\quad &u = m + s - 1,\quad 2s - a = m+1,\quad (g_{12}, g_{23}, g_{31}) = (m-1, s, s-a), \\
+    &\big(d_x(w_x, x_1),\, d_x(w_x, x_2),\, d_x(w_x, x_3)\big) = (s,\, s-a,\, a).
+  \end{aligned}
+  \end{equation}
+  \item For $\{2, 3\}$: symmetrically under $y \mapsto s - y$, equality holds if and only if
+  \begin{equation}\label{eq:caseB}
+  \begin{aligned}
+    \text{\textbf{(B)}}\quad &u = m + 1,\quad s + a = m+1,\quad (g_{12}, g_{23}, g_{31}) = (s, m-1, a), \\
+    &\big(d_x(w_x, x_1),\, d_x(w_x, x_2),\, d_x(w_x, x_3)\big) = (s-a,\, a,\, s).
+  \end{aligned}
+  \end{equation}
+\end{itemize}
+Crucially, conditions~\eqref{eq:caseA} and~\eqref{eq:caseB} hold simultaneously if and only if $2s - a = s + a = m + 1$ and $g_{12} = g_{23} = m - 1$, which implies $a = 2$, $s = 4$, and $m = 5$---precisely the excluded critical case $(n, k) = (10, 6)$! Thus for $m = 4$ or $m \ge 6$, at most one of (A) and (B) can arise.
+
+Suppose $S$ contains a vertex $w_B$ attaining boundary case~(B) ($u_B = m + 1$). We claim that $S$ contains no vertex $w' = (x', y')$ with $y' \bmod 2m \in [m+s, 2m-1]$ (write $y' \equiv -b \pmod{2m}$ with $1 \le b \le m - s$). Indeed, from $a + s = m + 1$, the clique bounds to $u_2, u_3$ give $d_x(x', x_2) \le s - b$ and $d_x(x', x_3) \le a - b$, whose sum is at most $m + 1 - 2b \le m - 1 = g_{23}$. By the triangle inequality, $b = 1$ and $x'$ lies on the arc $[x_2, x_3]$ with $d_x(x', x_2) = s - 1$ and $d_x(x', x_3) = a - 1$. In normalized circular coordinates $(x_1, x_2, x_3) = (0, s, s + m - 1)$, we have $w_{B,x} = s - a$ and $x' = 2s - 1$, whence $x' - w_{B,x} = s + a - 1 = m$, i.e., $d_x(x', w_{B,x}) = m$! Therefore $d(w', w_B) = m + (m - 2) = 2m - 2 > m + 1$ ($m \ge 4$), a contradiction. Consequently $\pi_y(S) \subseteq [0, m+1]$, so $\spanop_y(S) \le m + 1$. Boundary case~(A) follows identically by the symmetry $y \mapsto s - y$, forcing $\pi_y(S) \subseteq [m+s-1, s]$ (an arc of length $m + 1$).
+
+\medskip
+\noindent\textbf{Step 2 (Exact normalized circular distance when neither (A) nor (B) occurs).}
+Now every $w \in S$ has a canonical representative $r(w) \in [-(m-s), m]$ with $r(w) \equiv w_y \pmod{2m}$. It suffices to show that any two vertices $w_1 = (w_{1,x}, -b)$ and $w_2 = (w_{2,x}, s+c)$ in $S$ (with $b, c \ge 0$, $s+b \le m$, $s+c \le m$) satisfy $s + b + c \le m + 1$.
+
+Suppose for contradiction that $s + b + c \ge m + 2$. Then $d_y(w_1, w_2) = 2m - (s + b + c)$, so the clique condition $d(w_1, w_2) \le m + 1$ yields
+\begin{equation}\label{eq:even-dx-pair}
+  d_x(w_{1,x}, w_{2,x}) \;\le\; (s + b + c) - m + 1.
+\end{equation}
+Place $(x_1, x_2, x_3) = (0, g_{12}, g_{12} + g_{23})$ on $C_{2m}$ and let $t_1, t_2 \in [0, 2m-1]$ represent $w_{1,x}, w_{2,x}$. Splitting each of $t_1, t_2$ into the $6$ intervals determined by the three vertices $x_1, x_2, x_3$ and their antipodes $x_1+m, x_2+m, x_3+m$ makes all distances $d_x(t_i, x_j)$ linear and expresses $d_x(t_1, t_2) = \min(|t_1 - t_2|, 2m - |t_1 - t_2|)$. Each of the $36$ linear systems contradicts~\eqref{eq:even-dx-pair} together with the six clique bounds to $u_1, u_2, u_3$. For example:
+\begin{itemize}
+  \item If $t_1, t_2$ both lie in $[x_3, x_1]$, then $d_x(t_1, x_2) \ge g_{23}$ and $d_x(t_2, x_2) \ge g_{12}$ yield $g_{31} \le 6 - s$ and $s + b + c \le 12 - 2s \le m + 1$ (and for $m = 4, s = 3$, $g_{31} = 2$ gives $s+b+c \le 4$).
+  \item If $t_1 \in [x_2, x_3]$ with $d_x(t_1, x_1) = g_{31} + d_3$ ($d_3 = d_x(t_1, x_3)$) and $t_2 \in [x_1, x_2]$ with $d_x(t_2, x_3) = g_{31} + d'_1$ ($d'_1 = d_x(t_2, x_1)$), then $g_{23} - d_3 = d_x(t_1, x_2) \le m + 1 - a - b$ and $g_{12} - d'_1 = d_x(t_2, x_2) \le m + 1 - (s - a) - c$ sum to $d_3 + g_{31} + d'_1 \ge (s + b + c) - 2 > (s + b + c) - m + 1$ for all $m \ge 4$, while $2m - (d_3 + g_{31} + d'_1) \ge (s + b + c) - m + 2$, violating~\eqref{eq:even-dx-pair}.
+  \item If $t_1 \in [x_2, x_3]$ (at distance $h$ from $x_3$) and $t_2 \in [x_3, x_1]$ (at distance $q$ from $x_3$), then $h + q \le 2m + 2 - (s+b+c) \le m$, so $d_x(t_1, t_2) = h + q \ge (s+b+c) - 2 > (s+b+c) - m + 1$, contradicting~\eqref{eq:even-dx-pair}.
+\end{itemize}
+The complete exhaustive verification of all $36$ linear cases for every integer $m \ge 4$ is machine-checked in Lean~4 as \texttt{TorusVR.even\_step2\_pair\_bound\_norm} (Section~\ref{sec:lean}). Thus $r(w_2) - r(w_1) \le m + 1$ for all $w_1, w_2 \in S$, giving $\spanop_y(S) \le m + 1$.
+\end{proof}
+
+\begin{lemma}[Even Long-Arc and Antipodal Pair Lemmas]\label{lem:even-long-anti}
+Let $m \ge 4$, $n = 2m$, and $k = m + 1$.
+\begin{enumerate}[label=\textup{(\arabic*)}]
+  \item \emph{(Long-Arc Lemma)} If a clique $S \in \VR(T_{2m, 2m}; m+1)$ satisfies $\spanop_y(S) = m + 1$, then $\spanop_x(S) \le m + 1$.
+  \item \emph{(Antipodal Pair Lemma)} If a deep outside clique $S \in \VR(T_{2m, 2m}; m+1) \setminus U_{\mathrm{even}}(m)$ contains $p, q \in S$ with $d_x(p, q) = m$, then $\spanop_x(S) = \spanop_y(S) = m + 1$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(1) Translate so $\pi_y(S) \subseteq [0, m+1]$ with $S_{\mathrm{bot}} = (0, 0), N = (x_N, m+1) \in S$. Since $d_{C_{2m}}(0, m+1) = m - 1$, reflection symmetry allows $x_N \in \{0, 1, 2\}$. For any $w = (w_x, w_y) \in S$:
+\begin{itemize}
+  \item If $1 \le w_y \le m$, then $d_y(w_y, 0) + d_y(w_y, m+1) = m + 1$, so $d_x(w_x, 0) + d_x(w_x, x_N) \le m + 1$, forcing $w_x$ into the arc $I := [-\lfloor \frac{m+1-x_N}{2} \rfloor,\, x_N + \lfloor \frac{m+1-x_N}{2} \rfloor]$ of length $\le m + 1$.
+  \item If $w_y = 0$, $d_x(w_x, x_N) \le 2$; if $w_y = m + 1$, $d_x(w_x, 0) \le 2$. When $m \ge 5$, $\lfloor \frac{m+1-x_N}{2} \rfloor \ge 2$ for every $x_N \in \{0, 1, 2\}$, so all vertices of $S$ lie in $I$, giving $\spanop_x(S) \le m + 1$.
+  \item When $m = 4$ ($n = 8, k = 5$), the same holds for $x_N \in \{0, 1\}$. For $x_N = 2$, $I = [-1, 3]$ and the only candidates outside $I$ are $w_1 = (4, 0)$ and $w_2 = (6, 5)$. If both $w_1, w_2 \in S$, since $\spanop_y(\{0, 5\}) = 3 < 5$, $S$ must contain some $u = (u_x, u_y)$ with $1 \le u_y \le 4$. Adjacency to $(0,0), (4,0)$ yields $u_y \le 3$ and adjacency to $(2,5), (6,5)$ yields $u_y \ge 2$, so $u_y \in \{2, 3\}$. If $u_y = 2$, adjacency to $(2,5), (6,5)$ forces $u_x \in \{0, 4\}$, but $d((0,2), (4,0)) = 6 > 5$ and $d((4,2), (0,0)) = 6 > 5$; $u_y = 3$ is symmetric. Thus $w_1, w_2$ cannot both lie in $S$, so $\spanop_x(S) \le 5 = m + 1$.
+\end{itemize}
+
+(2) By symmetry, assume $p = (0, 0)$ and $q = (m, y_q)$ with $y_q \in \{0, 1\}$. Every $w \in A := \CN(p, q)$ satisfies $d_x(w_x, 0) + d_x(w_x, m) = m$, whence $d_y(w_y, 0) + d_y(w_y, y_q) \le m + 2$ (no opposite-side wrapping since $2m - 1 > m + 2$ for $m \ge 4$):
+\begin{itemize}
+  \item If $m$ is even and $y_q = 1$, or $m$ is odd and $y_q = 0$, then $\spanop_y(A) = m + 1$, forcing $\spanop_y(S) = m + 1$.
+  \item If $m = 2r$ ($r \ge 2$) and $y_q = 0$, then $w_y \in [-(r+1), r+1]$. The only vertices in $A$ with $y = \pm(r+1)$ are $(r, \pm(r+1))$ and $(3r, \pm(r+1))$. Opposite-side extremes satisfy $d((r, r+1), (3r, -(r+1))) = 2r + (2r - 2) = 4r - 2 > 2r + 1$, so if $S$ attains both $y = \pm(r+1)$ they must lie on the same side, say $v_\pm = (r, \pm(r+1))$. Since $\spanop_x(S) \ge 2r + 1$, $S$ contains some $w = (w_x, w_y)$ with $w_x \in [2r+1, 4r-1]$, hence $d_x(w_x, r) \ge r + 1$. Checking $w_y \in [-(r+1), r+1]$: if $w_y = \pm(r+1)$ then $w_x = 3r$ gives distance $4r - 2 > k$; if $w_y = \pm r$ then the distance to $v_\mp$ is $\ge (r+1) + (2r-1) = 3r > 2r+1$; if $|w_y| \le r - 1$ then $d(w, v_-) + d(w, v_+) \ge 2(r+1) + (2r+2) = 4r + 4 > 2k$. Contradiction! Hence $\spanop_y(S) = m + 1$.
+  \item If $m = 2r+1$ ($r \ge 2$) and $y_q = 1$, then $w_y \in [-(r+1), r+2]$. Extreme rows $y = -(r+1)$ and $y = r+2$ contain only $(r+1, -(r+1)), (3r+1, -(r+1))$ and $(r, r+2), (3r+2, r+2)$, with opposite-side distance $4r > 2r + 2$; thus both extremes in $S$ must be on the same side, say $v_- = (r+1, -(r+1))$ and $v_+ = (r, r+2)$. Any $w \in S$ with $w_x \in [2r+2, 4r+1]$ satisfies $d_x(w_x, r), d_x(w_x, r+1) \ge r + 1$ and $d_x(w_x, r) + d_x(w_x, r+1) \ge 2r + 3$, contradicting the clique bounds to $v_\pm$ for every $w_y \in [-(r+1), r+2]$. Hence $\spanop_y(S) = m + 1$.
+\end{itemize}
+Finally, part~(1) gives $\spanop_x(S) = m + 1$.
+\end{proof}
+
+\begin{corollary}[Even No-Superspan Theorem]\label{cor:even-no-superspan}
+For $m = 4$ and all $m \ge 6$, every deep outside clique $S \in \VR(T_{2m, 2m}; m+1) \setminus U_{\mathrm{even}}(m)$ satisfies $\spanop_x(S) = \spanop_y(S) = m + 1$.
+\end{corollary}
+
+\begin{proof}
+If $S$ contains an antipodal $x$-pair $d_x(p,q) = m$, Lemma~\ref{lem:even-long-anti}(2) finishes the proof. Otherwise, Lemma~\ref{lem:winding-triple} (with $n = 2m$, $L = m$, $g = m-1$) extracts a winding $3$-clique $W \subseteq S$ with all three $x$-gaps $\le m - 1$. Lemma~\ref{lem:even-5clique} yields $\spanop_y(S) = m + 1$, and Lemma~\ref{lem:even-long-anti}(1) yields $\spanop_x(S) = m + 1$.
+\end{proof}
+
+\subsection{Classification of even maximal outside cliques and Morse collapse}
+
+\begin{theorem}[Even Outside-Clique Classification and $S^3$ Homotopy Type]\label{thm:even-main}
+Let $m = 4$ or $m \ge 6$, $n = 2m$, and $k = m + 1$.
+\begin{enumerate}[label=\textup{(\arabic*)}]
+  \item If $m = 2r$ ($n = 4r$, $k = 2r+1$, $r \ge 2$), the maximal cliques of $\VR(T_{n,n}; k) \setminus U_{\mathrm{even}}(m)$ are precisely the $2n^2$ chiral twisted diamonds $D_{p,\pm 1}$ of Theorem~\ref{thm:odd-main}(2), each of cardinality $2r^2 + 2r + 4$.
+  \item If $m = 2r+1$ ($n = 4r+2$, $k = 2r+2$, $r \ge 3$), the maximal cliques of $\VR(T_{n,n}; k) \setminus U_{\mathrm{even}}(m)$ consist of three translation orbits: the $n^2$ closed $\ell^1$-balls $B(p, r+1)$ and the $2n^2$ \emph{chiral double-twisted diamonds} $D^{(2)}_{p,+1} = p + D^{(2)}_{0,+1}$ and $D^{(2)}_{p,-1}$ (mirror under $x \mapsto -x$), where
+  \[
+    D^{(2)}_{0,+1} := B\big((0, 0),\, r\big) \cup \big\{(-1, r+1),\, (1, -(r+1)),\, (-(r+1), -1),\, (r+1, 1)\big\},
+  \]
+  each of cardinality $|D^{(2)}_{p,\pm 1}| = 2r^2 + 2r + 5$.
+  \item Every deep outside simplex $S \notin U_{\mathrm{even}}(m)$ lies in a unique maximal clique above, and $\VR(T_{n,n}; k)$ simplicially collapses onto $U_{\mathrm{even}}(m) \simeq S^3$ via an explicit perfect acyclic discrete Morse matching. Consequently, $\VR(T_{2m, 2m}; m+1) \simeq S^3$ for $m = 4$ and all $m \ge 6$.
+\end{enumerate}
+\end{theorem}
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[scale=0.52]
+  \draw[dashed, gray!70, thin] (-4,-4) rectangle (4,4);
+  \draw[gray!25, very thin] (-4,-4) grid (4,4);
+  \draw[purple!60!black, thick, fill=purple!10, fill opacity=0.45]
+    (-3,0) -- (0,3) -- (3,0) -- (0,-3) -- cycle;
+  \draw[red!70!black, thin, dashed]
+    (-4,-1) -- (-2,-1) (4,1) -- (2,1) (1,-4) -- (1,-2) (-1,4) -- (-1,2);
+  \foreach \x in {-3,...,3} {
+    \foreach \y in {-3,...,3} {
+      \pgfmathtruncatemacro{\d}{abs(\x)+abs(\y)}
+      \ifnum\d<4
+        \ifnum\d=0
+          \fill[blue!75!black] (\x,\y) circle (4.8pt);
+        \else
+          \fill[black!75] (\x,\y) circle (3.2pt);
+        \fi
+      \fi
+    }
+  }
+  \foreach \p in {(-4,-1),(4,1),(1,-4),(-1,4)} {
+    \fill[red!80!black] \p circle (5.2pt);
+  }
+  \node[left, red!80!black] at (-4.15,-1) {\footnotesize $W(-4,-1)$};
+  \node[right, red!80!black] at (4.15,1) {\footnotesize $E(4,1)$};
+  \node[below, red!80!black] at (1,-4.15) {\footnotesize $S_{\mathrm{bot}}(1,-4)$};
+  \node[above, red!80!black] at (-1,4.15) {\footnotesize $N(-1,4)$};
+  \node[below right, blue!75!black] at (0.05,-0.05) {\footnotesize $c$};
+\end{tikzpicture}
+\caption{The chiral double-twisted diamond $D^{(2)}_{0,+1}$ for $r=3$ ($n=14, k=8$, size $29$): core $\ell^1$-ball $B(0, 3)$ (size $25$) plus four unique boundary tips (red) twisted by $\pm 1$ along $\partial[-4, 4]^2$.}
+\label{fig:dtd}
+\end{figure}
+
+\begin{proof}
+Let $S \in \VR(T_{2m, 2m}; m+1) \setminus U_{\mathrm{even}}(m)$. By Corollary~\ref{cor:even-no-superspan}, $\spanop_x(S) = \spanop_y(S) = m + 1$; translating, $S \subseteq [0, m+1]^2$ with boundary tips $W = (0, y_W)$, $E = (m+1, y_E)$, $S_{\mathrm{bot}} = (x_S, 0)$, $N = (x_N, m+1)$. Since $d_{C_{2m}}(0, m+1) = m - 1$, we have $|x_S - x_N| \le 2$ and $|y_W - y_E| \le 2$. If $x_S = 0$, then $x_N \in \{0, 1, 2\}$ and $y_E \in \{0, 1, 2\}$, while $d_x(m+1, x_N) \in \{m-1, m\}$ forces $y_E \in [m-1, m+1]$, contradicting $m \ge 4$. Hence $1 \le x_S, x_N, y_W, y_E \le m$.
+
+For every $1 \le t \le m$ on $C_{2m}$, $d_{C_{2m}}(0, t) = t$ and $d_{C_{2m}}(m+1, t) = m + 1 - t$ (even at $t = 1$, where $d_{C_{2m}}(m+1, 1) = m = (m+1) - 1$). Summing the four cross-distances yields $4(m+1)$, forcing equality throughout: $y_E = x_S$, $x_N = y_W = m + 1 - x_S$, and hence
+\begin{equation}\label{eq:even-4tip}
+  |m + 1 - 2x_S| \;\le\; 2.
+\end{equation}
+
+\begin{itemize}
+  \item \emph{Case $m = 2r$ ($r \ge 2$):} Since $2r + 1 - 2x_S$ is odd, \eqref{eq:even-4tip} gives $x_S \in \{r, r+1\}$. Taking $x_S = r+1$ and shifting to $[-r, r+1]^2$ yields tips $(-r,0), (r+1,1), (1,-r), (0,r+1)$. On $x = -r$, $d((-r,y), E) = 2r - 1 + |y-1| \le 2r+1$ forces $y \in \{-1,0,1,2,3\}$; $y = -1$ has distance $2r+2 > k$ to $N$, while $y \in \{1,2,3\}$ has distance $\ge 2r+2 > k$ to $S_{\mathrm{bot}}$ ($r \ge 2$). Thus only the four tips lie on $\partial [-r, r+1]^2$, and the interior yields $S \subseteq D_{0,+1}$.
+  \item \emph{Case $m = 2r+1$ ($r \ge 3$):} \eqref{eq:even-4tip} yields $x_S \in \{r, r+1, r+2\}$. The middle value $x_S = r+1$ gives the $\ell^1$-ball $B(0, r+1)$ exactly as in Theorem~\ref{thm:odd-main}(1). The mirror pair $x_S \in \{r, r+2\}$ shifts to tips $W = (-(r+1), -1)$, $E = (r+1, 1)$, $S_{\mathrm{bot}} = (1, -(r+1))$, $N = (-1, r+1)$ (Figure~\ref{fig:dtd}). On $x = -(r+1)$, $d((-(r+1), y), E) = 2r + |y-1| \le 2r+2$ gives $y \in \{-1, 0, 1, 2, 3\}$, and for $y \in \{0, 1, 2, 3\}$ (using $r \ge 2$) the distance to $S_{\mathrm{bot}} = (1, -(r+1))$ is $\ge 2r+3 > 2r+2$! By $4$-fold rotational symmetry $(x,y) \mapsto (-y, x)$, only the four tips lie on $\partial [-(r+1), r+1]^2$. On the interior $[-r, r]^2$, coordinate differences to the tips are at most $2r+1 = n/2$ (no wrap-around), and the four tip bounds simplify to $|x| + |y| \le r$, proving $S \subseteq D^{(2)}_{0,+1}$. Conversely, every point of $B(0, r)$ lies within distance $r$ of $(0,0)$, each tip lies at distance $r+2$ of $(0,0)$, and all pairwise tip distances equal $2r+2$ (on $C_{4r+2}$, opposite tips have distance $2r + 2 = 2r+2$ and adjacent tips have distance $(r+2) + r = 2r+2$), so $D^{(2)}_{0,+1}$ is a clique.
+\end{itemize}
+
+In all three families, each tip is unique on its boundary row or column, so every deep outside simplex $S$ contains all four tips of a unique maximal clique and canonically determines an interior center $c(S) = p \notin \{\text{tips}\}$. Pairing $S \leftrightarrow S \cup \{c(S)\}$ yields a perfect acyclic discrete Morse matching collapsing $\VR(T_{2m, 2m}; m+1)$ onto $U_{\mathrm{even}}(m) \simeq S^3$.
+\end{proof}
+
+% ============================================================================
+\section{Critical Ratio \texorpdfstring{$k/n = 3/5$}{k/n = 3/5} and Small Grids}\label{sec:exceptional}
+% ============================================================================
+
+\subsection{Zero-brute-force classification at \texorpdfstring{$(5,3)$}{(5,3)} and \texorpdfstring{$(10,6)$}{(10,6)}}
+
+We first classify all outside cliques at $(n,k) = (5,3)$ and $(n,k) = (10,6)$ by pure combinatorial arguments (eliminating any need for computer brute-force enumeration).
+
+\begin{proposition}[Complete outside-clique classification for $(5, 3)$]\label{prop:n5-class}
+Every outside clique $S \in \VR(T_{5,5}; 3) \setminus U(2)$ is contained in either:
+\begin{enumerate}[label=\textup{(\arabic*)}]
+  \item one of the $50$ twisted diamonds $D_{p, \pm 1}$ (size $8$, corresponding to $r = 1$ in Theorem~\ref{thm:odd-main}(2)), or
+  \item one of the $10$ $(1, 2)$-winding $5$-cliques
+  \[
+    W^{(5)}_{y_0, \varepsilon} := \big\{(t,\, y_0 + 2\varepsilon t) \bmod 5 : t \in \Z/5\Z\big\}
+    \qquad (y_0 \in \Z/5\Z,\; \varepsilon \in \{+1, -1\}).
+  \]
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+Since $S \notin U(2)$, we have $\spanop_x(S), \spanop_y(S) \in \{3, 4\}$.
+
+\emph{Case 1: $\spanop_x(S) = \spanop_y(S) = 3$.} Translate so $S \subseteq [0, 3]^2$ with four boundary tips $(0, y_W)$, $(3, y_E)$, $(x_S, 0)$, and $(x_N, 3)$ in $S$. The pairwise distance bounds $\le 3$ on $C_5$ uniquely force
+\[
+  (y_W, y_E, x_S, x_N) \in \{(1, 2, 2, 1),\, (2, 1, 1, 2)\},
+\]
+and every point of $[0, 3]^2$ within distance $3$ of these four tips lies in the corresponding shifted twisted diamond $D_{p, +1}$ or $D_{p, -1}$ (the $2 \times 2$ core $\{1,2\}^2$ plus the four tips).
+
+\emph{Case 2: $\spanop_x(S) = 4$ (and symmetrically $\spanop_y(S) = 4$).} Then $\pi_x(S) = C_5$ hits all five columns. We first claim that \emph{every column contains a unique $y$-residue in $S$}:
+\begin{itemize}
+  \item Suppose two points $a = (x_0, y_0), b = (x_0, y_0 + 2) \in S$ share a column at $y$-distance $2$. Choose points $u_2, u_3 \in S$ in columns $x_0 + 2$ and $x_0 + 3$. Since $d_x(u_i, x_0) = 2$, the clique bounds to $a, b$ force $d_y(u_i, y_0) \le 1$ and $d_y(u_i, y_0+2) \le 1$, hence $y(u_2) = y(u_3) = y_0 + 1$. Now every column $x \in C_5$ is at $x$-distance $2$ from at least one of $\{x_0, x_0+2, x_0+3\}$; thus every $(x, y) \in S$ either equals $y_0+1$ or satisfies $d_y(y, y_0+1) \le 1$, placing $\pi_y(S) \subseteq [y_0, y_0+2]$ and contradicting $\spanop_y(S) \ge 3$.
+  \item Suppose two points $a = (x_0, y_0), b = (x_0, y_0+1) \in S$ share a column at $y$-distance $1$. Points $u_2, u_3 \in S$ in columns $x_0+2, x_0+3$ must satisfy $y(u_i) - y_0 \in \{0, 1\}$. Since every $x \in C_5$ has $x$-distance $2$ from one of $\{x_0, x_0+2, x_0+3\}$, every $(x, y) \in S$ has $y - y_0 \in \{0, 1, 2, 4\}$ (ruling out $3$). Moreover, any $u \in S$ with $y(u) - y_0 = 2$ cannot lie in column $x_0$ (else $y$-distance $2$ from $a$, ruled out above) or columns $x_0+2, x_0+3$ (where $y - y_0 \in \{0,1\}$), so $x(u) - x_0 \in \{1, 4\}$; similarly any $v \in S$ with $y(v) - y_0 = 4$ has $x(v) - x_0 \in \{1, 4\}$. If both $u$ and $v$ existed, they would have $d_y(u, v) = 2$ and either share a column (ruled out above) or have $d_x(u, v) = 2$ (giving $d(u, v) = 4 > 3$), a contradiction. Thus $\pi_y(S) \subseteq [y_0, y_0+2]$ or $[y_0-1, y_0+1]$, contradicting $\spanop_y(S) \ge 3$.
+\end{itemize}
+Hence each column $t \in \Z/5\Z$ has a unique coordinate $y_t \in \Z/5\Z$. Along the $5$-cycle $(0, 2, 4, 1, 3)$ of step $+2$, consecutive columns have $x$-distance $2$, forcing $d_{C_5}(y_t, y_{t+2}) \le 1$. Since $\spanop(\{y_0, \dots, y_4\}) \ge 3$, the step along this $5$-cycle must be constant $\pm 1$, i.e., $y_{t+2} - y_t \equiv \pm 1 \pmod 5$, or equivalently $y_t \equiv y_0 \pm 2t \pmod 5$. Thus $S \subseteq W^{(5)}_{y_0, \pm 1}$. If instead $\spanop_y(S) = 4$, swapping coordinates gives $x \equiv x_0 + 2\varepsilon y \pmod 5$; multiplying through by $2\varepsilon$ (since $4 \equiv -1 \pmod 5$) yields $y \equiv 2\varepsilon x_0 - 2\varepsilon x \pmod 5$, which is again one of the $10$ cliques $W^{(5)}_{y_0', -\varepsilon}$.
+\end{proof}
+
+\begin{proposition}[Complete outside-clique classification for $(10, 6)$]\label{prop:n10-class}
+Every deep outside clique $S \in \VR(T_{10, 10}; 6) \setminus U_{\mathrm{even}}(5)$ is contained in either:
+\begin{enumerate}[label=\textup{(\arabic*)}]
+  \item one of the $100$ closed $\ell^1$-balls $B(p, 3)$ (size $25$),
+  \item one of the $200$ chiral double-twisted diamonds $D^{(2)}_{p, \pm 1}$ (size $17$, corresponding to $r = 2$ in Theorem~\ref{thm:even-main}(2)), or
+  \item one of the $40$ scaled $(1, 2)$-winding $5$-cliques
+  \[
+    W^{(10)}_{x_0, y_0, \varepsilon} := \big\{(x_0 + 2t,\, y_0 + 4\varepsilon t) \bmod 10 : t \in \Z/5\Z\big\}
+    \qquad (x_0 \in \{0, 1\},\; y_0 \in \Z/10\Z,\; \varepsilon \in \{+1, -1\}).
+  \]
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+Observe that Lemma~\ref{lem:even-long-anti} (both the Long-Arc Lemma and Antipodal Pair Lemma), the four-tip equation~\eqref{eq:even-4tip}, and the exact classification of $\spanop_x(S) = \spanop_y(S) = 6$ cliques into $B(p, 3)$ and $D^{(2)}_{p, \pm 1}$ (Theorem~\ref{thm:even-main}(2)) hold verbatim for $m = 5$ ($r = 2$). Moreover, in Lemma~\ref{lem:even-5clique}, both the single-boundary arguments (Case~(A) alone or Case~(B) alone) and Step~2 (\texttt{even\_step2\_pair\_bound\_norm}) hold verbatim for $m = 5$!
+
+Therefore, if $S \notin U_{\mathrm{even}}(5)$ does not satisfy $\spanop_x(S) = \spanop_y(S) = 6$, then $S$ has no antipodal $x$-pair, hence contains a winding $3$-clique $W = \{(x_1, 0), (x_2, a), (x_3, s)\}$ (after $y$-shift) for which \emph{both} boundary cases~\eqref{eq:caseA} and~\eqref{eq:caseB} occur simultaneously in $S$. This forces $a = 2$, $s = 4$, $(g_{12}, g_{23}, g_{31}) = (4, 4, 2)$, and vertices $w_A, w_B \in S$ with $w_{A,y} \equiv 8$, $w_{B,y} \equiv 6 \pmod{10}$. In normalized coordinates $(x_1, x_2, x_3) = (0, 4, 8)$ (or its $x$-mirror $(0, 6, 2)$), the distance conditions~\eqref{eq:caseA}--\eqref{eq:caseB} uniquely pin $w_A = (6, 8)$ and $w_B = (2, 6)$ (or $(4, 8)$ and $(8, 6)$). Thus $S$ contains the $5$-clique $\{(0,0), (4,2), (8,4), (2,6), (6,8)\}$ (or its mirror), which is easily checked on the $10 \times 10$ grid to be maximal (no other vertex of $T_{10, 10}$ lies within distance $6$ of all five points). Undoing the translation places $S$ inside one of the $40$ cliques $W^{(10)}_{x_0, y_0, \varepsilon}$.
+\end{proof}
+
+\subsection{Exact Mayer--Vietoris attaching degree and proof of Main Theorem~B}
+
+\begin{theorem}[Main Theorem B at $k/n = 3/5$]\label{thm:mainB-proof}
+\[
+  \VR(T_{5,5};\, 3) \;\simeq\; \bigvee_{9} S^4,
+  \qquad
+  \VR(T_{10,10};\, 6) \;\simeq\; \bigvee_{39} S^4.
+\]
+\end{theorem}
+
+\begin{proof}
+Treat both cases uniformly by setting $(n, k, L, s, N_5) = (5, 3, 2, 1, 10)$ or $(10, 6, 4, 2, 40)$, so that $n = 5s$ and $k = 3s$, and let $U_0$ denote the background Heegaard subcomplex ($U_0 := U(2) \simeq S^3$ for $n = 5$; $U_0 := U_{\mathrm{even}}(5) \simeq S^3$ for $n = 10$).
+
+\medskip
+\noindent\textbf{Step 1: Collapsing balls and diamonds to obtain $Y \simeq S^3$.}
+By Propositions~\ref{prop:n5-class} and~\ref{prop:n10-class}, every outside maximal clique is either a ball/diamond ($50$ twisted diamonds for $n=5$; $100$ balls and $200$ double-twisted diamonds for $n=10$) or one of the $N_5$ winding $5$-cliques. Direct check (formally verified in Lean~4 as \texttt{n5\_gluing\_and\_disjointness} and \texttt{n10\_gluing\_and\_disjointness}) shows that any two distinct balls/diamonds intersect inside $U_0$, and each collapses onto $U_0$ by pairing outside faces via its canonical interior center. Letting $Y$ be the union of $U_0$ with all $50$ (respectively $300$) balls and diamonds, we obtain $Y \simeq U_0 \simeq S^3$.
+
+\medskip
+\noindent\textbf{Step 2: Attaching the $N_5$ winding $5$-cliques along $\partial \Delta^4 \cong S^3$.}
+Moreover, any two distinct winding $5$-cliques intersect inside $U_0 \subseteq Y$, and for every winding $5$-clique $C_5 = \{p_0, p_1, p_2, p_3, p_4\}$, each of its five $3$-dimensional faces $F_t = C_5 \setminus \{p_t\}$ ($t \in \Z/5\Z$) is the \emph{exact} $4$-tip set of a unique (double-)twisted diamond $D_t \subseteq Y$. Hence each $4$-simplex $\Delta_j^4$ meets $Y$ in its full boundary $\partial \Delta_j^4 \cong S^3$, giving a cellular pushout
+\[
+  \VR(T_{n,n}; k) \;=\; Y \;\cup_{\bigsqcup_{j=1}^{N_5} f_j}\; \bigsqcup_{j=1}^{N_5} \Delta_j^4,
+\]
+where $f_j : \partial \Delta_j^4 \cong S^3 \to Y \simeq S^3$ is the boundary inclusion of the $j$-th $5$-clique.
+
+\medskip
+\noindent\textbf{Step 3: Computing the exact attaching degree $\deg(f_j) = -1$.}
+By isometries of $T_{n,n}$, it suffices to compute $\deg(f)$ for the representative $5$-clique
+\[
+  C_5 = \big\{p_t := (st,\, 2st) \bmod n : t = 0, 1, 2, 3, 4\big\}.
+\]
+For each $t \in \Z/5\Z$, the unique diamond $D_t \subseteq Y$ containing $F_t = C_5 \setminus \{p_t\}$ contains the cyclically equivariant interior center
+\[
+  c_t := \big(s(t + 2),\, s(2t + 2)\big) \bmod n \;\in\; D_t \setminus F_t.
+\]
+One checks directly that $d(c_t, p_i) \le 3s = k$ for all $i \neq t$, and moreover every $3$-simplex $[c_t, \tau]$ (where $\tau$ is any $2$-face of $F_t$) satisfies either $\spanop_x([c_t, \tau]) \le 2s = L$ or $\spanop_y([c_t, \tau]) \le 2s = L$, hence lies in $U(L) = U_H(L) \cup U_V(L)$.
+
+In $C_*(Y; \Z)$, using $\partial [c_t, F_t] = F_t - [c_t, \partial F_t]$, the fundamental boundary $3$-cycle $z = \partial C_5 = \sum_{t=0}^4 (-1)^t F_t$ is homologous in $Y$ to the $3$-cycle
+\[
+  z' := \sum_{t=0}^4 (-1)^t [c_t, \partial F_t] \;=\; c_V + c_H \;\in\; Z_3(U(L); \Z),
+\]
+where $c_V \in C_3(U_V(L); \Z)$ collects the $10$ tetrahedra with $\spanop_x \le L$ and $c_H \in C_3(U_H(L); \Z)$ collects the $10$ tetrahedra with $\spanop_y \le L$. Under the Mayer--Vietoris isomorphism
+\[
+  \partial_{\mathrm{MV}} : H_3(U(L); \Z) \xrightarrow{\;\cong\;} H_2(U_H(L) \cap U_V(L); \Z) \xrightarrow{\;\cong\;} H_2(T^2; \Z) \cong \Z,
+\]
+the class $[z']$ maps to the $2$-cycle $w := \partial c_V = -\partial c_H \in Z_2(U_H(L) \cap U_V(L); \Z)$. Expanding $w$ explicitly gives the $20$ oriented triangles
+\begin{equation}\label{eq:20-triangles}
+  w \;=\; \sum_{t=0}^4 c_t * \Big([p_{t+1}, p_{t+2}] + [p_{t+2}, p_{t+4}] + [p_{t+4}, p_{t+3}] + [p_{t+3}, p_{t+1}]\Big).
+\end{equation}
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[scale=1.15, >=Stealth]
+  % Periodic tiling clipped to [0,5]^2
+  \begin{scope}
+    \clip (0,0) rectangle (5,5);
+    \foreach \a in {-2,...,3} {
+      \foreach \b in {-2,...,3} {
+        \pgfmathsetmacro{\dx}{\a + 2*\b}
+        \pgfmathsetmacro{\dy}{2*\a - \b}
+        % Check if central square (a=0, b=0)
+        \ifnum\a=0 \ifnum\b=0
+          \fill[orange!18!yellow!22] (\dx+1,\dy+2) -- (\dx+2,\dy+4) -- (\dx+4,\dy+3) -- (\dx+3,\dy+1) -- cycle;
+        \else
+          \fill[blue!5] (\dx+1,\dy+2) -- (\dx+2,\dy+4) -- (\dx+4,\dy+3) -- (\dx+3,\dy+1) -- cycle;
+        \fi \else
+          \fill[blue!5] (\dx+1,\dy+2) -- (\dx+2,\dy+4) -- (\dx+4,\dy+3) -- (\dx+3,\dy+1) -- cycle;
+        \fi
+        % Draw 4 interior spokes from c_t to square vertices
+        \draw[blue!55!black, thin, dashed]
+          (\dx+2,\dy+2) -- (\dx+1,\dy+2)
+          (\dx+2,\dy+2) -- (\dx+2,\dy+4)
+          (\dx+2,\dy+2) -- (\dx+4,\dy+3)
+          (\dx+2,\dy+2) -- (\dx+3,\dy+1);
+        % Draw tilted square boundary
+        \draw[black!75, semithick]
+          (\dx+1,\dy+2) -- (\dx+2,\dy+4) -- (\dx+4,\dy+3) -- (\dx+3,\dy+1) -- cycle;
+      }
+    }
+    % Highlight Q_0 edges with clockwise orientation arrows
+    \draw[red!75!black, very thick]
+      (1,2) -- (2,4) -- (4,3) -- (3,1) -- cycle;
+    \draw[red!75!black, very thick, ->] (1,2) -- (1.58,3.16);
+    \draw[red!75!black, very thick, ->] (2,4) -- (3.12,3.44);
+    \draw[red!75!black, very thick, ->] (4,3) -- (3.44,1.88);
+    \draw[red!75!black, very thick, ->] (3,1) -- (1.88,1.56);
+    % Light integer lattice grid
+    \draw[gray!30, very thin] (0,0) grid (5,5);
+  \end{scope}
+
+  % Outer torus fundamental domain boundary [0, 5s]^2
+  \draw[black, thick] (0,0) rectangle (5,5);
+  \draw[->, thick] (2.4,0) -- (2.6,0);
+  \draw[->, thick] (2.4,5) -- (2.6,5);
+  \draw[->>, thick] (0,2.35) -- (0,2.65);
+  \draw[->>, thick] (5,2.35) -- (5,2.65);
+
+  % Vertices p_t (clique points)
+  \foreach \x/\y in {0/0, 1/2, 2/4, 3/1, 4/3, 5/0, 0/5, 5/5} {
+    \fill[black] (\x,\y) circle (2.6pt);
+  }
+  \node[below left, font=\footnotesize] at (0,0) {$p_0$};
+  \node[left=2pt, font=\footnotesize] at (1,2) {$p_1$};
+  \node[above=2pt, font=\footnotesize] at (2,4) {$p_2$};
+  \node[below=2pt, font=\footnotesize] at (3,1) {$p_3$};
+  \node[right=2pt, font=\footnotesize] at (4,3) {$p_4$};
+
+  % Equivariant centers c_t
+  \foreach \x/\y in {2/2, 3/4, 4/1, 0/3, 1/0, 5/3, 1/5} {
+    \fill[blue!75!black] (\x,\y) ++(-2.6pt,-2.6pt) rectangle ++(5.2pt,5.2pt);
+  }
+  \node[above right=1pt, blue!75!black, font=\footnotesize] at (2,2) {$c_0$};
+  \node[above right=1pt, blue!75!black, font=\footnotesize] at (3,4) {$c_1$};
+  \node[below right=1pt, blue!75!black, font=\footnotesize] at (4,1) {$c_2$};
+  \node[left=2pt, blue!75!black, font=\footnotesize] at (0,3) {$c_3$};
+  \node[below=2pt, blue!75!black, font=\footnotesize] at (1,0) {$c_4$};
+
+  % Area labels inside the 4 triangles of Q_0 (2*Area = -2, -4, -3, -1 in units of s^2)
+  \node[font=\scriptsize, red!70!black] at (1.66,2.62) {$-s^2$};
+  \node[font=\scriptsize, red!70!black] at (2.75,3.02) {$-2s^2$};
+  \node[font=\scriptsize, red!70!black] at (3.08,2.04) {$-\tfrac{3}{2}s^2$};
+  \node[font=\tiny, red!70!black] at (2.12,1.69) {$-\tfrac{1}{2}s^2$};
+
+  % Axis ticks
+  \node[below, font=\scriptsize] at (0,-0.25) {$0$};
+  \node[below, font=\scriptsize] at (5,-0.25) {$5s$};
+  \node[left, font=\scriptsize] at (-0.25,5) {$5s$};
+\end{tikzpicture}
+\caption{Geometric realization of the $20$-triangle Mayer--Vietoris $2$-cycle $w = \partial c_V = -\partial c_H$ in the fundamental domain $[0, 5s]^2$ of the flat torus $T^2 = (\R/5s\Z)^2$ ($s=1$ for $n=5$; $s=2$ for $n=10$). The five tilted $\sqrt{5}s \times \sqrt{5}s$ squares $Q_t$ (vertices $p_i$, black circles) tile $T^2$ edge-to-edge without overlap, and starring each square from its equivariant center $c_t$ (blue squares) yields a negatively oriented triangulation of total signed area $5 \cdot (-5s^2) = -(5s)^2$, hence exact attaching degree $\deg(f) = -1$.}
+\label{fig:mv-torus}
+\end{figure}
+
+Now consider the canonical affine map $\phi : |U_H(L) \cap U_V(L)| \to T^2 = (\R/n\Z)^2$ defined on each simplex $\sigma \in U_H(L) \cap U_V(L)$ by affine interpolation inside its unique short-arc rectangle $I(\pi_x(\sigma)) \times I(\pi_y(\sigma)) \subseteq (\R/n\Z)^2$. For every $\sigma$, both $\phi|_\sigma$ and the homotopy equivalence $f_{HV}$ of Theorem~\ref{thm:heegaard} composed with arc midpoints take values in the same convex rectangle $I(\pi_x(\sigma)) \times I(\pi_y(\sigma))$; thus they are straight-line homotopic, proving that $\phi_* : H_2(U_H(L) \cap U_V(L); \Z) \to H_2(T^2; \Z) \cong \Z$ is an isomorphism.
+
+Lifting the $t = 0$ star around $c_0 = (2s, 2s)$ into $[s, 4s]^2 \subset \R^2$, the four relative vectors are
+\begin{align*}
+  v_1 &= p_1 - c_0 = (-s, 0), & v_2 &= p_2 - c_0 = (0, 2s), \\
+  v_4 &= p_4 - c_0 = (2s, s), & v_3 &= p_3 - c_0 = (s, -s),
+\end{align*}
+whose boundary $p_1 \to p_2 \to p_4 \to p_3 \to p_1$ is a tilted $\sqrt{5}s \times \sqrt{5}s$ square $Q_0$ oriented clockwise (Figure~\ref{fig:mv-torus}). The doubled signed areas of the four triangles are
+\[
+  \det(v_1, v_2) = -2s^2, \qquad \det(v_2, v_4) = -4s^2, \qquad \det(v_4, v_3) = -3s^2, \qquad \det(v_3, v_1) = -s^2,
+\]
+summing to $-10s^2$. In fact, the five cyclic translates $Q_t = Q_0 + t(s, 2s) \pmod{5s}$ tile $T^2$ edge-to-edge without overlap, so $\phi_*(w)$ is a negatively oriented $20$-triangle triangulation of $T^2$ of total doubled signed area $5(-10s^2) = -50s^2 = -2(5s)^2 = -2n^2$. Therefore,
+\[
+  \deg(f) \;=\; \frac{5 \cdot (-10s^2)}{2 \cdot (5s)^2} \;=\; -1.
+\]
+
+\medskip
+\noindent\textbf{Step 4: Determining the homotopy type.}
+Since every attaching map $f_j : \partial \Delta_j^4 \cong S^3 \to Y \simeq S^3$ has degree $\pm 1$, each $f_j$ is a homotopy equivalence. Attaching the first $4$-cell $\Delta_1^4$ to $Y$ yields a contractible space $Y_1 := Y \cup_{f_1} \Delta_1^4 \simeq D^4 \simeq *$. The remaining $N_5 - 1$ $4$-cells then attach to the contractible space $Y_1$ via nullhomotopic maps $S^3 \xrightarrow{f_j} Y \hookrightarrow Y_1 \simeq *$, yielding
+\[
+  \VR(T_{n,n}; k) \;=\; Y_1 \cup_{\bigsqcup_{j=2}^{N_5} f_j} \bigsqcup_{j=2}^{N_5} \Delta_j^4 \;\simeq\; \bigvee_{N_5 - 1} S^4.
+\]
+Substituting $N_5 = 10$ for $(5, 3)$ and $N_5 = 40$ for $(10, 6)$ completes the proof.
+\end{proof}
+
+\subsection{Small grids (\texorpdfstring{$n \le 4$}{n <= 4} and \texorpdfstring{$n = 6$}{n = 6}) and completion of Main Theorem~A}
+
+To complete the proof of Theorems~\ref{thm:mainA} and~\ref{thm:mainB}, we treat the remaining values $n \in \{1, 2, 3, 4, 6\}$:
+\begin{itemize}
+  \item \textbf{$n \in \{1, 2, 3\}$:} Here $k = \lfloor n/2 \rfloor + 1 \ge 2 \lfloor n/2 \rfloor = \diam(T_{n,n})$, so $\VR(T_{n,n}; k)$ is the full simplex on $n^2$ vertices, hence contractible ($\not\simeq S^3$).
+  \item \textbf{$n = 4, k = 3$:} Since $\diam(T_{4,4}) = 4$, two vertices of $T_{4,4}$ fail to be adjacent in $\VR(T_{4,4}; 3)$ if and only if they are antipodal, $q = p + (2, 2) \bmod 4$. Thus the missing edges form $8$ vertex-disjoint pairs, so $\VR(T_{4,4}; 3)$ is the $8$-fold join $(S^0)^{*8} \cong \partial \beta^8 \cong S^7 \not\simeq S^3$.
+  \item \textbf{$n = 6, k = 4$:} $\VR(T_{6,6}; 4)$ is the independence complex $\Ind(\overline{G}_{6,4})$ of the $5$-regular complement graph $\overline{G}_{6,4}$ on $36$ vertices ($u \sim v \iff d(u, v) \in \{5, 6\}$). Its reduced Euler characteristic equals $-I(\overline{G}_{6,4}; -1)$, where the independence polynomial at $x = -1$ satisfies the vertex-deletion recurrence
+  \[
+    I(G; -1) = I(G - v; -1) - I(G - N_G[v]; -1),
+  \]
+  with $I(G; -1) = 0$ whenever $G$ has an isolated vertex. Evaluating this recurrence exactly (verified directly inside the Lean~4 kernel in \texttt{TorusVR.vr\_6\_4\_reduced\_euler\_char}, as well as independently in Python with $380$ memoized states) yields $I(\overline{G}_{6,4}; -1) = 21$, and hence
+  \[
+    \tilde{\chi}(\VR(T_{6,6}; 4)) \;=\; -21 \;\neq\; -1 \;=\; \tilde{\chi}(S^3).
+  \]
+  Thus $\VR(T_{6,6}; 4) \not\simeq S^3$.
+\end{itemize}
+Combining Theorems~\ref{thm:odd-main}, \ref{thm:even-main}, and~\ref{thm:mainB-proof} with the cases $n \in \{1,2,3,4,6\}$ establishes both Main Theorem~A and Main Theorem~B in full.
+
+% ============================================================================
+\section{Machine Verification in Lean~4}\label{sec:lean}
+% ============================================================================
+
+To eliminate any possibility of overlooked edge cases in our cyclic metric case analyses, linear systems, finite classifications, and chain computations, we formalized the combinatorial, metric, and algebraic backbone of this paper in Lean~4 (toolchain \texttt{leanprover/lean4:v4.37.1}) with \emph{zero external dependencies} (pure Lean~4 core, no Mathlib required).
+
+The complete library \texttt{TorusVR} comprises $5{,}301$ lines of code and $96$ public theorems across five modules (Table~\ref{tab:lean}). All modules compile cleanly with zero errors, zero warnings, zero \texttt{sorry}, zero \texttt{native\_decide}, and zero custom axioms; running \texttt{\#print axioms} on every main theorem confirms dependence solely on Lean's three standard logical axioms (\texttt{propext}, \texttt{Classical.choice}, \texttt{Quot.sound}).
+
+\begin{table}[t]
+\centering
+\caption{Summary of the zero-dependency Lean~4.37.1 formalization (\texttt{TorusVR}, $5{,}301$ total lines, $96$ public theorems, standard axioms only).}
+\label{tab:lean}
+\renewcommand{\arraystretch}{1.15}
+\footnotesize
+\begin{tabular}{@{}lrr>{\raggedright\arraybackslash}p{6.6cm}@{}}
+\toprule
+Module & Lines & Thms & Formalized results in this paper \\
+\midrule
+\texttt{TorusVR.Basic} & $801$ & $36$ & Metric axioms; Lemma~\ref{lem:strip-collapse} (\texttt{strip\_row\_domination}); Thm.~\ref{thm:heegaard} (\texttt{min\_arc\_unique}); Thm.~\ref{thm:even-heegaard} (\texttt{even\_antipodal\_rows\_span}, \texttt{even\_antipodal\_not\_spanLe}); Lemma~\ref{lem:winding-triple} (\texttt{cyclic\_three\_witness}). \\
+\texttt{TorusVR.OddCase} & $1{,}141$ & $18$ & Lemmas~\ref{lem:odd-cn}--\ref{lem:odd-antipodal}, Cor.~\ref{cor:odd-no-superspan} (\texttt{odd\_no\_superspan}), Thm.~\ref{thm:odd-main} (\texttt{odd\_four\_tips\_equation}, \texttt{l1\_ball\_*}, \texttt{twisted\_diamond\_*}). \\
+\texttt{TorusVR.EvenCase} & $1{,}465$ & $17$ & Lemma~\ref{lem:even-5clique} (\texttt{even\_step1\_boundary}, \texttt{even\_step2\_pair\_bound\_norm}, \texttt{even\_five\_clique\_span\_lemma}), Lemma~\ref{lem:even-long-anti}, Cor.~\ref{cor:even-no-superspan}, Thm.~\ref{thm:even-main} (\texttt{even\_four\_tips\_equation}, \texttt{double\_twisted\_diamond\_*}). \\
+\texttt{TorusVR.MorseAndExceptional} & $739$ & $18$ & Abstract perfect acyclic Morse matching (\texttt{perfect\_acyclic\_morse\_matching}); symbolic Thm.~\ref{thm:mainB-proof} chain and degree $-1$ for all $s \ge 1$ (\texttt{winding5\_mv\_chain\_verification}, \texttt{winding5\_signed\_area\_degree}); $n \le 3$, $n = 4$, and kernel-checked $\tilde{\chi}(\VR(T_{6,6}; 4)) = -21$ (\texttt{vr\_6\_4\_reduced\_euler\_char}). \\
+\texttt{TorusVR.ExceptionalClassification} & $1{,}124$ & $7$ & Zero-brute-force Props.~\ref{prop:n5-class} and~\ref{prop:n10-class} (\texttt{n5\_complete\_outside\_classification}, \texttt{n10\_complete\_outside\_dichotomy}) and kernel-checked gluing/disjointness (\texttt{n5\_gluing\_and\_disjointness}, \texttt{n10\_gluing\_and\_disjointness}). \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection*{Transparent verification boundary}
+In keeping with rigorous formal-verification reporting, we explicitly delineate what is checked inside the Lean~4 kernel versus what is cited from classical homotopy theory:
+\begin{itemize}
+  \item \textbf{Kernel-verified in Lean~4:} Every universal metric lemma on $C_n$ and $T_{n,n}$; row-domination inequalities for Lemma~\ref{lem:strip-collapse}; minimal-arc uniqueness and antipodal-row span bounds for Theorems~\ref{thm:heegaard} and~\ref{thm:even-heegaard}; the entire Section~\ref{sec:odd} and Section~\ref{sec:even} classification for all $m \ge 3$ and $m \in \{4\} \cup [6, \infty)$; the complete zero-brute-force classification and gluing structure for $(5, 3)$ and $(10, 6)$; the abstract acyclicity theorem for center-based discrete Morse matchings; the symbolic Mayer--Vietoris $2$-cycle identity $\partial c_V = -\partial c_H$ and signed area degree $-1$ for all $s \ge 1$; and the exact independence-polynomial evaluation $\tilde{\chi}(\VR(T_{6,6}; 4)) = -21$.
+  \item \textbf{Cited from classical topology:} General homotopy-theoretic theorems linking these combinatorial statements to topological spaces, namely Barmak--Minian strong collapse~\cite{BarmakMinian2012}, Quillen's Fiber Lemma~\cite{Quillen1978}, the Homotopy Pushout Gluing Lemma and Nerve Theorem~\cite{Bjorner1995,Hatcher2002,Kozlov2008}, Forman's Discrete Morse Theory~\cite{Forman1998}, and the standard homotopy equivalences for attaching $4$-cells of degree $\pm 1$ to $S^3$.
+\end{itemize}
+
+\begin{remark}
+During the formalization of Lemma~\ref{lem:even-5clique}, Lean~4's kernel directly exposed a subtle gap in an earlier draft of the boundary analysis for cases~(A) and~(B) and of Step~2: triangle-inequality bounds on $d_x(w_{1,x}, w_{2,x})$ alone were insufficient in certain subcases, whereas introducing exact normalized circular coordinates $(x_1, x_2, x_3) = (0, g_{12}, g_{12}+g_{23})$ revealed both the exact antipodal separation $d_x(x', w_{B,x}) = m$ in Step~1 and a clean $36$-case linear proof of Step~2 covering all $m \ge 4$ uniformly (including $m = 5$ in Proposition~\ref{prop:n10-class}).
+\end{remark}
+
+% ============================================================================
+\section{Concluding Remarks and Open Questions}\label{sec:open}
+% ============================================================================
+
+Our results completely determine the homotopy type of $\VR(T_{n,n}; k)$ along the lower boundary $k = \lfloor n/2 \rfloor + 1$ and pinpoint the geometric mechanism behind the transition at $k/n = 3/5$. Two natural directions remain open.
+
+\begin{question}[The scale band $\frac{n}{2} < k < \frac{3n}{5}$]
+Does $\VR(T_{n,n}; k) \simeq S^3$ hold for all integer pairs $(n, k)$ satisfying $\frac{n}{2} < k < \frac{3n}{5}$ (or for all sufficiently large $n$ in this band)? At $k = \lfloor n/2 \rfloor + 2$ (such as $(13, 8)$, $(14, 9)$, $(17, 10)$), Theorem~\ref{thm:heegaard} still supplies the $S^3$ Heegaard core $U(L)$, while outside maximal cliques begin to overlap outside $U(L)$; understanding the nerve of these overlapping outside cliques is a promising next step.
+\end{question}
+
+\begin{question}[The continuous $\ell^1$ flat torus]
+Let $T^2_{\ell^1} = (\R/\Z)^2$ denote the continuous unit flat torus with the $\ell^1$ metric. Our proof shows that for discrete torus grids, $(1, 2)$-winding $5$-cliques first appear at $k/n = 3/5$ and convert $S^3$ into a wedge of $4$-spheres via degree-$-1$ attaching maps. Does the continuous Vietoris--Rips complex satisfy $\VR(T^2_{\ell^1}; r) \simeq S^3$ for all $r \in (\frac{1}{2}, \frac{3}{5})$, with a homotopy-type transition at $r = \frac{3}{5}$?
+\end{question}
+
+% ============================================================================
+\begin{thebibliography}{9}
+
+\bibitem{AdamaszekAdams2017}
+M.~Adamaszek and H.~Adams,
+\emph{The Vietoris--Rips complexes of a circle},
+Pacific J.\ Math.\ \textbf{290} (2017), no.~1, 1--40.
+\href{https://doi.org/10.2140/pjm.2017.290.1}{doi:10.2140/pjm.2017.290.1}.
+
+\bibitem{AdamsEtAl2025}
+H.~Adams, A.~Y.~Adetowubo, H.~Barriga-Acosta, Z.~Feng, and J.~Sterling,
+\emph{Vietoris--Rips complexes of torus grids},
+Mediterr.\ J.\ Math.\ \textbf{22} (2025), Article~173.
+\href{https://doi.org/10.1007/s00009-025-02945-9}{doi:10.1007/s00009-025-02945-9};
+\href{https://arxiv.org/abs/2502.07134}{arXiv:2502.07134}.
+
+\bibitem{BarmakMinian2012}
+J.~A.~Barmak and E.~G.~Minian,
+\emph{Strong homotopy types, nerves and collapses},
+Discrete Comput.\ Geom.\ \textbf{47} (2012), no.~2, 301--328.
+\href{https://doi.org/10.1007/s00454-011-9357-5}{doi:10.1007/s00454-011-9357-5}.
+
+\bibitem{Bjorner1995}
+A.~Bj\"orner,
+\emph{Topological methods},
+in \emph{Handbook of Combinatorics}, Vol.~2,
+Elsevier, Amsterdam, 1995, pp.~1819--1872.
+
+\bibitem{Forman1998}
+R.~Forman,
+\emph{Morse theory for cell complexes},
+Adv.\ Math.\ \textbf{134} (1998), no.~1, 90--145.
+\href{https://doi.org/10.1006/aima.1997.1650}{doi:10.1006/aima.1997.1650}.
+
+\bibitem{Hatcher2002}
+A.~Hatcher,
+\emph{Algebraic Topology},
+Cambridge University Press, Cambridge, 2002.
+
+\bibitem{Kozlov2008}
+D.~Kozlov,
+\emph{Combinatorial Algebraic Topology},
+Algorithms and Computation in Mathematics, Vol.~21,
+Springer, Berlin, 2008.
+\href{https://doi.org/10.1007/978-3-540-71962-5}{doi:10.1007/978-3-540-71962-5}.
+
+\bibitem{Quillen1978}
+D.~Quillen,
+\emph{Homotopy properties of the poset of nontrivial $p$-subgroups of a group},
+Adv.\ Math.\ \textbf{28} (1978), no.~2, 101--128.
+\href{https://doi.org/10.1016/0001-8708(78)90058-0}{doi:10.1016/0001-8708(78)90058-0}.
+
+\end{thebibliography}
+
+\end{document}

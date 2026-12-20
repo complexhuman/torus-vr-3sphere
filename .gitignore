@@ -1,0 +1,28 @@
+# Lean 4 / Lake build artifacts
+lean_proof/.lake/
+*.olean
+*.ilean
+*.trace
+
+# LaTeX auxiliary files
+*.aux
+*.log
+*.out
+*.toc
+*.fls
+*.fdb_latexmk
+*.synctex.gz
+*.bbl
+*.blg
+
+# Python cache
+__pycache__/
+*.pyc
+*.pyo
+
+# Release archives
+*.zip
+
+# OS files
+.DS_Store
+Thumbs.db

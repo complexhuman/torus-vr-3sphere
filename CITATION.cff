@@ -1,0 +1,19 @@
+cff-version: 1.2.0
+message: "If you use this paper, Lean 4 formalization, or verification code, please cite it as below."
+type: software
+title: "Complete Characterization of the Torus-Grid Vietoris-Rips 3-Sphere Conjecture at Scale floor(n/2) + 1"
+authors:
+  - family-names: "Luan"
+    given-names: "Ziqi"
+    affiliation: "Guangxi University"
+    email: "2411130160@st.gxu.edu.cn"
+version: "1.0.0"
+date-released: "2026-12-20"
+license: MIT
+keywords:
+  - "Vietoris-Rips complex"
+  - "torus grid"
+  - "homotopy type"
+  - "Heegaard splitting"
+  - "discrete Morse theory"
+  - "Lean 4"
